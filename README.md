@@ -8,7 +8,9 @@ Headers and import library sources for AmigaOS 3 (m68k) programs that use
 the 3D libraries of Amiberry's renderer plugin:
 
 - `minigl.library`: MiniGL V30 interface. Programs made for MiniGL V29,
-  V29.1 or V30 run unchanged.
+  V29.1 or V30 run unchanged. The dispatch header adds one entry point,
+  `GLTexParameterf` (slot 215), so programs built with this SDK need
+  `minigl.library` 30.4 or newer.
 - `ogles3.library` (OpenGL ES 2.0, 3.0 and 3.1) and `ogles2.library` (OpenGL
   ES 2.0): binary compatible with ladislawv's
   [ogles3](https://github.com/ladislawv/ogles3) and
