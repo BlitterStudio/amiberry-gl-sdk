@@ -383,6 +383,13 @@ typedef struct MGLDispatchTable {
     void (*GLGetBufferParameteriv)(GLcontext context, GLenum target, GLenum pname, GLint *params);
     GLvoid * (*GLMapBuffer)(GLcontext context, GLenum target, GLenum access);
     GLboolean (*GLUnmapBuffer)(GLcontext context, GLenum target);
+    /* Slot 215, appended 2026-12-04 (amiberry-minigl-library). The float
+     * texture parameters: GL_TEXTURE_MIN_LOD, GL_TEXTURE_MAX_LOD and
+     * GL_TEXTURE_MAX_ANISOTROPY_EXT keep their fraction here, which the
+     * integer GLTexParameteri cannot carry. Any other pname behaves as
+     * GLTexParameteri with the value converted to an integer. At the END, so
+     * every existing offset is untouched. */
+    void (*GLTexParameterf)(GLcontext context, GLenum target, GLenum pname, GLfloat param);
 } MGLDispatchTable;
 
 extern const MGLDispatchTable *MiniGLDispatch;
@@ -1082,9 +1089,16 @@ static __inline__ void MGLD_glTexCoordPointer(GLint size, GLenum type, GLsizei s
 #undef glTexCoordPointer
 #define glTexCoordPointer MGLD_glTexCoordPointer
 
+/* GL_TEXTURE_LOD_BIAS_EXT (target GL_TEXTURE_FILTER_CONTROL_EXT, 0x8500) and
+ * the combine scales GL_RGB_SCALE (0x8573) and GL_ALPHA_SCALE (0x0D1C) are
+ * floats: they go through the GLTexEnvfv slot so a fractional value survives.
+ * Every other pname is an enum or integer and keeps the GLTexEnvi path. */
 static __inline__ void MGLD_glTexEnvf(GLenum target, GLenum pname, GLfloat param)
 {
-    MiniGLDispatch->GLTexEnvi(MGLD_CTX, target, pname, (GLint)param);
+    if (target == 0x8500 || pname == 0x8573 || pname == 0x0D1C)
+        MiniGLDispatch->GLTexEnvfv(MGLD_CTX, target, pname, &param);
+    else
+        MiniGLDispatch->GLTexEnvi(MGLD_CTX, target, pname, (GLint)param);
 }
 #undef glTexEnvf
 #define glTexEnvf MGLD_glTexEnvf
@@ -1125,10 +1139,19 @@ static __inline__ void MGLD_glTexImage2D(GLenum target, GLint level, GLint inter
 
 static __inline__ void MGLD_glTexParameterf(GLenum target, GLenum pname, GLfloat param)
 {
-    MiniGLDispatch->GLTexParameteri(MGLD_CTX, target, pname, (GLint)param);
+    MiniGLDispatch->GLTexParameterf(MGLD_CTX, target, pname, param);
 }
 #undef glTexParameterf
 #define glTexParameterf MGLD_glTexParameterf
+
+/* One value: GL_TEXTURE_BORDER_COLOR, the only four-value texture parameter,
+ * is not supported, and the library reports it as GL_INVALID_ENUM. */
+static __inline__ void MGLD_glTexParameterfv(GLenum target, GLenum pname, const GLfloat *params)
+{
+    MiniGLDispatch->GLTexParameterf(MGLD_CTX, target, pname, *params);
+}
+#undef glTexParameterfv
+#define glTexParameterfv MGLD_glTexParameterfv
 
 static __inline__ void MGLD_glTexParameteri(GLenum target, GLenum pname, GLint param)
 {
