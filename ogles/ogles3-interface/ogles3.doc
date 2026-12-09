@@ -15,14 +15,14 @@ ogles3.library/aglGetProcAddress
 ogles3.library/--background--                   ogles3.library/--background--
 
    PURPOSE
-       OpenGL ES 3.1 (and 3.0 and 2.0) for AmigaOS 3.x on a PiStorm with a
-       Raspberry Pi 4 (or CM4) running Emu68: the GL functions are drawn by
+       OpenGL ES 3.1+ (and 3.0 and 2.0) for AmigaOS 3.x on a PiStorm with
+       a Raspberry Pi 4 (or CM4) running Emu68: the GL functions are drawn by
        the Pi's GPU (Broadcom V3D 4.2). The API is source-compatible with
        AmigaOS 4's ogles2.library for GLES2 code: the GL functions with
        their standard names, and the agl* context calls described here.
 
    VERSION
-       ogles3.library 1.0, release 1.0-beta1 (a beta: see CONFORMANCE).
+       ogles3.library 1.2, release 1.0.3 (known issue: see CONFORMANCE).
        It is a library of its own, beside ogles2.library 1.x (OpenGL ES
        2.0), which it does not replace: programs built for ogles2 keep
        using that. Their files do not meet either: ogles3's compiler is
@@ -85,7 +85,7 @@ ogles3.library/--background--                   ogles3.library/--background--
        A context is OpenGL ES 3.1 unless OGLES3_CCT_PISTORM_ES_VERSION asks
        for another: 20 gives OpenGL ES 2.0, 30 and 31 give 3.1 (the
        highest the library has). GL_VERSION reads "OpenGL ES 3.1
-       ogles3.library 1.0" ("OpenGL ES 2.0 ..." in a 2.0 context), and
+       ogles3.library 1.2" ("OpenGL ES 2.0 ..." in a 2.0 context), and
        GL_SHADING_LANGUAGE_VERSION "OpenGL ES GLSL ES 3.10" ("1.00"). A
        3.1 context takes GLSL ES 1.00, 3.00 and 3.10 shaders; a 2.0 context
        1.00 only. Contexts share objects only with contexts of their own
@@ -118,7 +118,26 @@ ogles3.library/--background--                   ogles3.library/--background--
        the GPU has no use for it), OES_ and EXT_shader_io_blocks and
        EXT_shader_implicit_conversions. Every context also lists
        EXT_draw_elements_base_vertex (OES_draw_elements_base_vertex's
-       entries under EXT names).
+       entries under EXT names), EXT_ and OES_texture_border_clamp
+       (GL_CLAMP_TO_BORDER, the border colour, glTexParameterI* and
+       glSamplerParameterI*) and EXT_ and KHR_robustness (glReadnPixels,
+       glGetnUniform*; GL_NO_RESET_NOTIFICATION, no robust access asked
+       for). OpenGL ES 3.x contexts also list EXT_texture_sRGB_decode,
+       EXT_ and OES_draw_buffers_indexed (blending and colour masks by
+       draw buffer) and EXT_ and OES_copy_image (glCopyImageSubData
+       between textures and renderbuffers, depth, stencil and
+       multisample ones included), EXT_shader_framebuffer_fetch and
+       KHR_texture_compression_astc_ldr (2D, arrays and cube maps),
+       OES_sample_shading, OES_sample_variables,
+       OES_shader_multisample_interpolation and KHR_blend_equation_advanced
+       with _coherent (blended in the fragment shader);
+       3.1 contexts EXT_ and OES_texture_cube_map_array, EXT_ and
+       OES_texture_buffer (not the RGB32 formats: GL_INVALID_ENUM),
+       OES_texture_storage_multisample_2d_array,
+       OES_texture_stencil8, and EXT_ and OES_geometry_shader with
+       _geometry_point_size (layered colour attachments, up to 256 layers;
+       GL_PRIMITIVES_GENERATED; separable programs with a geometry stage,
+       in program pipelines too).
 
        KHR_debug: debug messages with their filters and debug groups, the
        message log (64 messages of at most 256 characters) or the
@@ -160,10 +179,39 @@ ogles3.library/--background--                   ogles3.library/--background--
        the V3D 4.2.
 
    ENVIRONMENT
+       OGLES3/Buffers  1, 2, 3 or auto: the screen buffers of contexts
+                       created without OGLES3_CCT_PISTORM_BUFFERS, on a full
+                       screen (see aglCreateContext2(); default 1). auto
+                       starts with 1 and goes to 3 for good once one buffer
+                       would tear: when the GPU draws the screen for more
+                       than 3/4 of a refresh, when frames take longer than
+                       a refresh without OGLES3_CCT_VSYNC, or when
+                       glBlitFramebuffer() writes into the screen. It looks
+                       at every fourth frame; 4 of the last 8 looks are
+                       enough, so slow frames while a program loads count.
+                       With 3 the rate is at most the display's.
+                       auto needs VideoCore.card 2.0 and gic400.library 1.3
+                       or later, else it stays at 1; the log says why.
        OGLES3/LogFile  the log's file (default T:ogles3.log). OGLES3Log
                        (C/) writes the buffered log while a program runs.
+       OGLES3/LogMax   the log file's cap in KB (0: none). Default 256 for
+                       T:ogles3.log, none for a file named in OGLES3/LogFile.
+                       A log that reaches it becomes <file>.old (replacing
+                       the one before) and a new one starts.
        OGLES3/MSAA     4 or 0: 4x multisampling for contexts created
                        without OGLES3_CCT_PISTORM_MSAA.
+       OGLES3/SwapPreserve
+                       1 or 0: for contexts created without
+                       OGLES3_CCT_PISTORM_SWAP_BEHAVIOR, 1 keeps the picture
+                       across aglSwapBuffers(), 0 leaves it undefined. For
+                       a program that draws only part of the screen each
+                       frame over the last one and was built before the tag.
+       OGLES3/Version  20, 30 or 31: the OpenGL ES version of contexts
+                       created without OGLES3_CCT_PISTORM_ES_VERSION
+                       (default: the highest, 3.1), e.g. 20 for a program
+                       written for OpenGL ES 2.0 that expects its rules
+                       (depth textures read as luminance, colour
+                       attachments of one size).
 
    CONFORMANCE
        Khronos dEQP, each list run whole on an A1200: dEQP-GLES31 13,746
@@ -172,11 +220,11 @@ ogles3.library/--background--                   ogles3.library/--background--
        passed, 2 failed once and passed in every rerun; dEQP-GLES2 17,091
        passed, the cube map cases of --deviations-- fail. Twice the whole
        Amiga stopped hours into a run on a case that passes again: that is
-       why it is still a beta. See --deviations--.
+       still being looked at. See --deviations--.
 
    AUTHORS
-       Developed by R-Typer and Ladislawv, with Claude Opus 5.5
-       (Anthropic's AI assistant). Built on PiStorm3D's V3D backend by
+       Developed by Ladislav Vojnic (ladislawv), Aleksandar Vojnic
+       (R-Typer). Built on PiStorm3D's V3D backend by
        Steffen "MagicSN" Haeuser and Mesa's V3D compiler; the ReadMe has
        the full credits.
 
@@ -192,8 +240,12 @@ ogles3.library/--shaders--                         ogles3.library/--shaders--
        2. PROGDIR:shaders/<hash>.v3dp, then PROGDIR:<hash>.v3dp: a binary
           the program ships in a shaders/ drawer beside itself, or beside
           itself;
-       3. OGLES3Cache:<hash>.v3dp (when that assign exists), else
-          T:<hash>.v3dp: binaries compiled before;
+       3. OGLES3Cache:<compiler>/<d>/<hash>.v3dp (when that assign exists;
+          <compiler> eight hexadecimal digits naming the installed
+          v3dglslc3, <d> the hash's first digit), else T:<hash>.v3dp:
+          binaries compiled before. A new v3dglslc3 starts a cache drawer
+          of its own: binaries another compiler made are not used (the
+          drawers of compilers no longer installed may be deleted);
        4. the compiler, if found: LIBS:v3dglslc3, else PROGDIR:libs/v3dglslc3,
           else PROGDIR:v3dglslc3. It compiles the program into the cache of
           step 3 (about 0.2 s per program; its first start takes about a
@@ -255,8 +307,12 @@ ogles3.library/--deviations--                   ogles3.library/--deviations--
      renderbuffer, a multisample texture, the default framebuffer) gets
      4, and GL_MAX_SAMPLES is 4.
    - Textures of 32-bit float formats are sampled with nearest filtering.
-   - No OpenGL ES 3.2: no geometry or tessellation shaders, no texture
-     buffers, cube map arrays or ES 3.2's extensions.
+   - No OpenGL ES 3.2 contexts and no tessellation shaders; ES 3.2's
+     other features come as the extensions above.
+   - Each draw of a geometry shader that feeds back (transform feedback),
+     and each one GL_PRIMITIVES_GENERATED counts (also one with primitive
+     restart or a command the GPU wrote), waits for the GPU, which counts
+     its primitives: slow, but right.
    - Stencil a draw wrote into a DEPTH32F_STENCIL8 texture is replaced by
      the uploaded stencil when part of that texture is uploaded again
      (glTexSubImage*).
@@ -276,17 +332,22 @@ ogles3.library/OGLES3Open                           ogles3.library/OGLES3Open
 
    NAME
        OGLES3Open -- open ogles3.library for this program (import library)
+       OGLES3OpenVersion -- the same, at least a given version.revision
 
    SYNOPSIS
        success = OGLES3Open()
 
        BOOL OGLES3Open(void);
 
+       success = OGLES3OpenVersion(version, revision)
+
+       BOOL OGLES3OpenVersion(ULONG version, ULONG revision);
+
    FUNCTION
        Opens ogles3.library and fetches its dispatch table. It tries, in
-       order, and takes the first that opens, is at least version
-       OGLES3_VERSION (default 1) and has this import library's dispatch
-       ABI:
+       order, and takes the first that opens, is new enough (OGLES3Open:
+       version 1; OGLES3OpenVersion: version.revision) and has this import
+       library's dispatch ABI:
            ogles3.library            (in memory, or LIBS:)
            PROGDIR:libs/ogles3.library
            PROGDIR:ogles3.library
@@ -304,8 +365,14 @@ ogles3.library/OGLES3Open                           ogles3.library/OGLES3Open
                  found or usable; no other function may be called then.
 
    NOTES
-       Sets OGLES3Base. Define OGLES3_VERSION on the compile line to require
-       a newer library.
+       Sets OGLES3Base. Ask for a revision when the program needs what came
+       with it, and ship that library in libs/: OGLES3OpenVersion(1, 2) for
+       OGLES3_CCT_PISTORM_BUFFERS (release 1.0.3; the releases 1.0.1 and
+       1.0.2 are both 1.1). To use an older library rather than none:
+           if (!OGLES3OpenVersion(1, 2) && !OGLES3Open()) fail();
+       With the library already open, OGLES3OpenVersion only says whether
+       it is new enough. OGLES3OpenVersion is in the import library since
+       release 1.0.3 and works with every ogles3.library.
 
    SEE ALSO
        OGLES3Close()
@@ -377,6 +444,32 @@ ogles3.library/aglCreateContext2               ogles3.library/aglCreateContext2
                compiled variant (instructions, threads, spills).
            OGLES3_CCT_PISTORM_MSAA (ULONG): 0 or 4 samples per pixel for
                the default framebuffer; without the tag, ENV:OGLES3/MSAA.
+           OGLES3_CCT_PISTORM_SWAP_BEHAVIOR (ULONG): what aglSwapBuffers()
+               leaves in the colour, as EGL_SWAP_BEHAVIOR:
+               OGLES3_SWAP_DESTROYED (0x3095, EGL_BUFFER_DESTROYED): undefined,
+               so the next frame does not read the old picture back into
+               the GPU (a program that does not clear the colour each frame
+               saves that read: 8 MB a frame at 1920x1080);
+               OGLES3_SWAP_PRESERVED (0x3094, EGL_BUFFER_PRESERVED): kept, for
+               a program that draws only part of the screen each frame.
+               Without the tag, ENV:OGLES3/SwapPreserve, else destroyed, but
+               preserved for OGLES3_CCT_BITMAP. Depth and stencil are always
+               undefined after a swap.
+           OGLES3_CCT_PISTORM_BUFFERS (ULONG): 1, 2 or 3 screen buffers,
+               for OGLES3_CCT_MODEID and for a window that is drawn into
+               directly (above). 1 (the default): the GPU draws into the
+               picture on display, which can tear. 2 or 3: it draws into a
+               hidden buffer, shown at the display's next refresh: no
+               tearing, and at most the display's rate, with or without
+               OGLES3_CCT_VSYNC. 3 is the better choice: with 2, frames that
+               take the GPU longer than a refresh drop to half the rate.
+               Each buffer is a bitmap of the screen's size (8 MB at
+               1920x1080). VideoCore.card 2.0 or later is recommended:
+               older ones keep the CPU busy during each flip. Without the
+               tag, ENV:OGLES3/Buffers. Other windows, a program's bitmap
+               and a picture smaller than the display mode have one buffer
+               whatever is asked for; the log says so. Any other value is
+               OGLES3_CCE_BAD_TAGS.
            OGLES3_CCT_PISTORM_ES_VERSION (ULONG): 20 for OpenGL ES 2.0, 30
                or 31 for OpenGL ES 3.1 (the default).
            OGLES3_CCT_GET_WIDTH, OGLES3_CCT_GET_HEIGHT (ULONG *): receive
@@ -456,7 +549,16 @@ ogles3.library/aglSwapBuffers                     ogles3.library/aglSwapBuffers
        Ends the current context's frame: the GPU renders it, and it is
        shown in the window, on the screen or in the bitmap. The CPU goes on
        with the next frame while the GPU renders this one. With
-       OGLES3_CCT_VSYNC, waits for the vertical blank first.
+       OGLES3_CCT_VSYNC, waits for the vertical blank first. With two or
+       three screen buffers (OGLES3_CCT_PISTORM_BUFFERS) the frame is shown
+       at a refresh once the GPU has finished it, and the CPU waits only
+       when no buffer is free.
+
+       Afterwards depth and stencil are undefined, and so is the colour
+       unless the context preserves it (OGLES3_CCT_PISTORM_SWAP_BEHAVIOR;
+       the default for OGLES3_CCT_BITMAP): clear it, or draw every pixel,
+       each frame. A glReadPixels() before the next frame's drawing reads
+       an undefined picture.
 
    SEE ALSO
        aglSetParams2()
@@ -484,6 +586,8 @@ ogles3.library/aglSetParams2                       ogles3.library/aglSetParams2
                The default framebuffer takes the window's inner size; the
                viewport and scissor stay as the program set them.
            OGLES3_CCT_VSYNC (BOOL): wait for the vertical blank or not.
+           OGLES3_CCT_PISTORM_SWAP_BEHAVIOR (ULONG): see
+               aglCreateContext2(); from the next aglSwapBuffers() on.
            OGLES3_CCT_GET_WIDTH, OGLES3_CCT_GET_HEIGHT (ULONG *): receive
                the surface size.
            OGLES3_CCT_PISTORM_GET_WINDOW (struct Window **): see

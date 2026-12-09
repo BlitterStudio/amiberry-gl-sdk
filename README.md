@@ -16,6 +16,9 @@ the 3D libraries of Amiberry's renderer plugin:
   [ogles3](https://github.com/ladislawv/ogles3) and
   [ogles2](https://github.com/ladislawv/ogles2) for PiStorm, whose SDKs work
   as well.
+  This SDK uses ogles3 v1.0.3's dispatch table. It needs Amiberry
+  `ogles3.library` 1.1 or newer. Extension support varies by host;
+  PiStorm's fullscreen buffering options do not apply in Amiberry.
 
 The libraries and the renderer plugin are available from
 https://ko-fi.com/midwan. Their release archives contain this SDK with
