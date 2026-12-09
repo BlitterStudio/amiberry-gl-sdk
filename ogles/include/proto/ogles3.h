@@ -778,6 +778,110 @@ OGLES3_INLINE void OGLES3_glPrimitiveBoundingBoxOES(GLfloat minX_, GLfloat minY_
 #define glPrimitiveBoundingBoxOES OGLES3_glPrimitiveBoundingBoxOES
 OGLES3_INLINE void OGLES3_glPrimitiveBoundingBoxEXT(GLfloat minX_, GLfloat minY_, GLfloat minZ_, GLfloat minW_, GLfloat maxX_, GLfloat maxY_, GLfloat maxZ_, GLfloat maxW_) { OGLES3Dispatch->GLPrimitiveBoundingBoxEXT(OGLES3CurrentContext, minX_, minY_, minZ_, minW_, maxX_, maxY_, maxZ_, maxW_); }
 #define glPrimitiveBoundingBoxEXT OGLES3_glPrimitiveBoundingBoxEXT
+OGLES3_INLINE void OGLES3_glTexParameterIivEXT(GLenum target_, GLenum pname_, const GLint *params_) { OGLES3Dispatch->GLTexParameterIivEXT(OGLES3CurrentContext, target_, pname_, params_); }
+#define glTexParameterIivEXT OGLES3_glTexParameterIivEXT
+OGLES3_INLINE void OGLES3_glTexParameterIuivEXT(GLenum target_, GLenum pname_, const GLuint *params_) { OGLES3Dispatch->GLTexParameterIuivEXT(OGLES3CurrentContext, target_, pname_, params_); }
+#define glTexParameterIuivEXT OGLES3_glTexParameterIuivEXT
+OGLES3_INLINE void OGLES3_glGetTexParameterIivEXT(GLenum target_, GLenum pname_, GLint *params_) { OGLES3Dispatch->GLGetTexParameterIivEXT(OGLES3CurrentContext, target_, pname_, params_); }
+#define glGetTexParameterIivEXT OGLES3_glGetTexParameterIivEXT
+OGLES3_INLINE void OGLES3_glGetTexParameterIuivEXT(GLenum target_, GLenum pname_, GLuint *params_) { OGLES3Dispatch->GLGetTexParameterIuivEXT(OGLES3CurrentContext, target_, pname_, params_); }
+#define glGetTexParameterIuivEXT OGLES3_glGetTexParameterIuivEXT
+OGLES3_INLINE void OGLES3_glSamplerParameterIivEXT(GLuint sampler_, GLenum pname_, const GLint *param_) { OGLES3Dispatch->GLSamplerParameterIivEXT(OGLES3CurrentContext, sampler_, pname_, param_); }
+#define glSamplerParameterIivEXT OGLES3_glSamplerParameterIivEXT
+OGLES3_INLINE void OGLES3_glSamplerParameterIuivEXT(GLuint sampler_, GLenum pname_, const GLuint *param_) { OGLES3Dispatch->GLSamplerParameterIuivEXT(OGLES3CurrentContext, sampler_, pname_, param_); }
+#define glSamplerParameterIuivEXT OGLES3_glSamplerParameterIuivEXT
+OGLES3_INLINE void OGLES3_glGetSamplerParameterIivEXT(GLuint sampler_, GLenum pname_, GLint *params_) { OGLES3Dispatch->GLGetSamplerParameterIivEXT(OGLES3CurrentContext, sampler_, pname_, params_); }
+#define glGetSamplerParameterIivEXT OGLES3_glGetSamplerParameterIivEXT
+OGLES3_INLINE void OGLES3_glGetSamplerParameterIuivEXT(GLuint sampler_, GLenum pname_, GLuint *params_) { OGLES3Dispatch->GLGetSamplerParameterIuivEXT(OGLES3CurrentContext, sampler_, pname_, params_); }
+#define glGetSamplerParameterIuivEXT OGLES3_glGetSamplerParameterIuivEXT
+OGLES3_INLINE void OGLES3_glTexParameterIivOES(GLenum target_, GLenum pname_, const GLint *params_) { OGLES3Dispatch->GLTexParameterIivOES(OGLES3CurrentContext, target_, pname_, params_); }
+#define glTexParameterIivOES OGLES3_glTexParameterIivOES
+OGLES3_INLINE void OGLES3_glTexParameterIuivOES(GLenum target_, GLenum pname_, const GLuint *params_) { OGLES3Dispatch->GLTexParameterIuivOES(OGLES3CurrentContext, target_, pname_, params_); }
+#define glTexParameterIuivOES OGLES3_glTexParameterIuivOES
+OGLES3_INLINE void OGLES3_glGetTexParameterIivOES(GLenum target_, GLenum pname_, GLint *params_) { OGLES3Dispatch->GLGetTexParameterIivOES(OGLES3CurrentContext, target_, pname_, params_); }
+#define glGetTexParameterIivOES OGLES3_glGetTexParameterIivOES
+OGLES3_INLINE void OGLES3_glGetTexParameterIuivOES(GLenum target_, GLenum pname_, GLuint *params_) { OGLES3Dispatch->GLGetTexParameterIuivOES(OGLES3CurrentContext, target_, pname_, params_); }
+#define glGetTexParameterIuivOES OGLES3_glGetTexParameterIuivOES
+OGLES3_INLINE void OGLES3_glSamplerParameterIivOES(GLuint sampler_, GLenum pname_, const GLint *param_) { OGLES3Dispatch->GLSamplerParameterIivOES(OGLES3CurrentContext, sampler_, pname_, param_); }
+#define glSamplerParameterIivOES OGLES3_glSamplerParameterIivOES
+OGLES3_INLINE void OGLES3_glSamplerParameterIuivOES(GLuint sampler_, GLenum pname_, const GLuint *param_) { OGLES3Dispatch->GLSamplerParameterIuivOES(OGLES3CurrentContext, sampler_, pname_, param_); }
+#define glSamplerParameterIuivOES OGLES3_glSamplerParameterIuivOES
+OGLES3_INLINE void OGLES3_glGetSamplerParameterIivOES(GLuint sampler_, GLenum pname_, GLint *params_) { OGLES3Dispatch->GLGetSamplerParameterIivOES(OGLES3CurrentContext, sampler_, pname_, params_); }
+#define glGetSamplerParameterIivOES OGLES3_glGetSamplerParameterIivOES
+OGLES3_INLINE void OGLES3_glGetSamplerParameterIuivOES(GLuint sampler_, GLenum pname_, GLuint *params_) { OGLES3Dispatch->GLGetSamplerParameterIuivOES(OGLES3CurrentContext, sampler_, pname_, params_); }
+#define glGetSamplerParameterIuivOES OGLES3_glGetSamplerParameterIuivOES
+OGLES3_INLINE void OGLES3_glEnableiEXT(GLenum target_, GLuint index_) { OGLES3Dispatch->GLEnableiEXT(OGLES3CurrentContext, target_, index_); }
+#define glEnableiEXT OGLES3_glEnableiEXT
+OGLES3_INLINE void OGLES3_glDisableiEXT(GLenum target_, GLuint index_) { OGLES3Dispatch->GLDisableiEXT(OGLES3CurrentContext, target_, index_); }
+#define glDisableiEXT OGLES3_glDisableiEXT
+OGLES3_INLINE void OGLES3_glBlendEquationiEXT(GLuint buf_, GLenum mode_) { OGLES3Dispatch->GLBlendEquationiEXT(OGLES3CurrentContext, buf_, mode_); }
+#define glBlendEquationiEXT OGLES3_glBlendEquationiEXT
+OGLES3_INLINE void OGLES3_glBlendEquationSeparateiEXT(GLuint buf_, GLenum modeRGB_, GLenum modeAlpha_) { OGLES3Dispatch->GLBlendEquationSeparateiEXT(OGLES3CurrentContext, buf_, modeRGB_, modeAlpha_); }
+#define glBlendEquationSeparateiEXT OGLES3_glBlendEquationSeparateiEXT
+OGLES3_INLINE void OGLES3_glBlendFunciEXT(GLuint buf_, GLenum src_, GLenum dst_) { OGLES3Dispatch->GLBlendFunciEXT(OGLES3CurrentContext, buf_, src_, dst_); }
+#define glBlendFunciEXT OGLES3_glBlendFunciEXT
+OGLES3_INLINE void OGLES3_glBlendFuncSeparateiEXT(GLuint buf_, GLenum srcRGB_, GLenum dstRGB_, GLenum srcAlpha_, GLenum dstAlpha_) { OGLES3Dispatch->GLBlendFuncSeparateiEXT(OGLES3CurrentContext, buf_, srcRGB_, dstRGB_, srcAlpha_, dstAlpha_); }
+#define glBlendFuncSeparateiEXT OGLES3_glBlendFuncSeparateiEXT
+OGLES3_INLINE void OGLES3_glColorMaskiEXT(GLuint index_, GLboolean r_, GLboolean g_, GLboolean b_, GLboolean a_) { OGLES3Dispatch->GLColorMaskiEXT(OGLES3CurrentContext, index_, r_, g_, b_, a_); }
+#define glColorMaskiEXT OGLES3_glColorMaskiEXT
+OGLES3_INLINE GLboolean OGLES3_glIsEnablediEXT(GLenum target_, GLuint index_) { return OGLES3Dispatch->GLIsEnablediEXT(OGLES3CurrentContext, target_, index_); }
+#define glIsEnablediEXT OGLES3_glIsEnablediEXT
+OGLES3_INLINE void OGLES3_glEnableiOES(GLenum target_, GLuint index_) { OGLES3Dispatch->GLEnableiOES(OGLES3CurrentContext, target_, index_); }
+#define glEnableiOES OGLES3_glEnableiOES
+OGLES3_INLINE void OGLES3_glDisableiOES(GLenum target_, GLuint index_) { OGLES3Dispatch->GLDisableiOES(OGLES3CurrentContext, target_, index_); }
+#define glDisableiOES OGLES3_glDisableiOES
+OGLES3_INLINE void OGLES3_glBlendEquationiOES(GLuint buf_, GLenum mode_) { OGLES3Dispatch->GLBlendEquationiOES(OGLES3CurrentContext, buf_, mode_); }
+#define glBlendEquationiOES OGLES3_glBlendEquationiOES
+OGLES3_INLINE void OGLES3_glBlendEquationSeparateiOES(GLuint buf_, GLenum modeRGB_, GLenum modeAlpha_) { OGLES3Dispatch->GLBlendEquationSeparateiOES(OGLES3CurrentContext, buf_, modeRGB_, modeAlpha_); }
+#define glBlendEquationSeparateiOES OGLES3_glBlendEquationSeparateiOES
+OGLES3_INLINE void OGLES3_glBlendFunciOES(GLuint buf_, GLenum src_, GLenum dst_) { OGLES3Dispatch->GLBlendFunciOES(OGLES3CurrentContext, buf_, src_, dst_); }
+#define glBlendFunciOES OGLES3_glBlendFunciOES
+OGLES3_INLINE void OGLES3_glBlendFuncSeparateiOES(GLuint buf_, GLenum srcRGB_, GLenum dstRGB_, GLenum srcAlpha_, GLenum dstAlpha_) { OGLES3Dispatch->GLBlendFuncSeparateiOES(OGLES3CurrentContext, buf_, srcRGB_, dstRGB_, srcAlpha_, dstAlpha_); }
+#define glBlendFuncSeparateiOES OGLES3_glBlendFuncSeparateiOES
+OGLES3_INLINE void OGLES3_glColorMaskiOES(GLuint index_, GLboolean r_, GLboolean g_, GLboolean b_, GLboolean a_) { OGLES3Dispatch->GLColorMaskiOES(OGLES3CurrentContext, index_, r_, g_, b_, a_); }
+#define glColorMaskiOES OGLES3_glColorMaskiOES
+OGLES3_INLINE GLboolean OGLES3_glIsEnablediOES(GLenum target_, GLuint index_) { return OGLES3Dispatch->GLIsEnablediOES(OGLES3CurrentContext, target_, index_); }
+#define glIsEnablediOES OGLES3_glIsEnablediOES
+OGLES3_INLINE GLenum OGLES3_glGetGraphicsResetStatusEXT(void) { return OGLES3Dispatch->GLGetGraphicsResetStatusEXT(OGLES3CurrentContext); }
+#define glGetGraphicsResetStatusEXT OGLES3_glGetGraphicsResetStatusEXT
+OGLES3_INLINE void OGLES3_glReadnPixelsEXT(GLint x_, GLint y_, GLsizei width_, GLsizei height_, GLenum format_, GLenum type_, GLsizei bufSize_, void *data_) { OGLES3Dispatch->GLReadnPixelsEXT(OGLES3CurrentContext, x_, y_, width_, height_, format_, type_, bufSize_, data_); }
+#define glReadnPixelsEXT OGLES3_glReadnPixelsEXT
+OGLES3_INLINE void OGLES3_glGetnUniformfvEXT(GLuint program_, GLint location_, GLsizei bufSize_, GLfloat *params_) { OGLES3Dispatch->GLGetnUniformfvEXT(OGLES3CurrentContext, program_, location_, bufSize_, params_); }
+#define glGetnUniformfvEXT OGLES3_glGetnUniformfvEXT
+OGLES3_INLINE void OGLES3_glGetnUniformivEXT(GLuint program_, GLint location_, GLsizei bufSize_, GLint *params_) { OGLES3Dispatch->GLGetnUniformivEXT(OGLES3CurrentContext, program_, location_, bufSize_, params_); }
+#define glGetnUniformivEXT OGLES3_glGetnUniformivEXT
+OGLES3_INLINE GLenum OGLES3_glGetGraphicsResetStatusKHR(void) { return OGLES3Dispatch->GLGetGraphicsResetStatusKHR(OGLES3CurrentContext); }
+#define glGetGraphicsResetStatusKHR OGLES3_glGetGraphicsResetStatusKHR
+OGLES3_INLINE void OGLES3_glReadnPixelsKHR(GLint x_, GLint y_, GLsizei width_, GLsizei height_, GLenum format_, GLenum type_, GLsizei bufSize_, void *data_) { OGLES3Dispatch->GLReadnPixelsKHR(OGLES3CurrentContext, x_, y_, width_, height_, format_, type_, bufSize_, data_); }
+#define glReadnPixelsKHR OGLES3_glReadnPixelsKHR
+OGLES3_INLINE void OGLES3_glGetnUniformfvKHR(GLuint program_, GLint location_, GLsizei bufSize_, GLfloat *params_) { OGLES3Dispatch->GLGetnUniformfvKHR(OGLES3CurrentContext, program_, location_, bufSize_, params_); }
+#define glGetnUniformfvKHR OGLES3_glGetnUniformfvKHR
+OGLES3_INLINE void OGLES3_glGetnUniformivKHR(GLuint program_, GLint location_, GLsizei bufSize_, GLint *params_) { OGLES3Dispatch->GLGetnUniformivKHR(OGLES3CurrentContext, program_, location_, bufSize_, params_); }
+#define glGetnUniformivKHR OGLES3_glGetnUniformivKHR
+OGLES3_INLINE void OGLES3_glGetnUniformuivKHR(GLuint program_, GLint location_, GLsizei bufSize_, GLuint *params_) { OGLES3Dispatch->GLGetnUniformuivKHR(OGLES3CurrentContext, program_, location_, bufSize_, params_); }
+#define glGetnUniformuivKHR OGLES3_glGetnUniformuivKHR
+OGLES3_INLINE void OGLES3_glCopyImageSubDataEXT(GLuint srcName_, GLenum srcTarget_, GLint srcLevel_, GLint srcX_, GLint srcY_, GLint srcZ_, GLuint dstName_, GLenum dstTarget_, GLint dstLevel_, GLint dstX_, GLint dstY_, GLint dstZ_, GLsizei srcWidth_, GLsizei srcHeight_, GLsizei srcDepth_) { OGLES3Dispatch->GLCopyImageSubDataEXT(OGLES3CurrentContext, srcName_, srcTarget_, srcLevel_, srcX_, srcY_, srcZ_, dstName_, dstTarget_, dstLevel_, dstX_, dstY_, dstZ_, srcWidth_, srcHeight_, srcDepth_); }
+#define glCopyImageSubDataEXT OGLES3_glCopyImageSubDataEXT
+OGLES3_INLINE void OGLES3_glCopyImageSubDataOES(GLuint srcName_, GLenum srcTarget_, GLint srcLevel_, GLint srcX_, GLint srcY_, GLint srcZ_, GLuint dstName_, GLenum dstTarget_, GLint dstLevel_, GLint dstX_, GLint dstY_, GLint dstZ_, GLsizei srcWidth_, GLsizei srcHeight_, GLsizei srcDepth_) { OGLES3Dispatch->GLCopyImageSubDataOES(OGLES3CurrentContext, srcName_, srcTarget_, srcLevel_, srcX_, srcY_, srcZ_, dstName_, dstTarget_, dstLevel_, dstX_, dstY_, dstZ_, srcWidth_, srcHeight_, srcDepth_); }
+#define glCopyImageSubDataOES OGLES3_glCopyImageSubDataOES
+OGLES3_INLINE void OGLES3_glTexBufferEXT(GLenum target_, GLenum internalformat_, GLuint buffer_) { OGLES3Dispatch->GLTexBufferEXT(OGLES3CurrentContext, target_, internalformat_, buffer_); }
+#define glTexBufferEXT OGLES3_glTexBufferEXT
+OGLES3_INLINE void OGLES3_glTexBufferRangeEXT(GLenum target_, GLenum internalformat_, GLuint buffer_, GLintptr offset_, GLsizeiptr size_) { OGLES3Dispatch->GLTexBufferRangeEXT(OGLES3CurrentContext, target_, internalformat_, buffer_, offset_, size_); }
+#define glTexBufferRangeEXT OGLES3_glTexBufferRangeEXT
+OGLES3_INLINE void OGLES3_glTexBufferOES(GLenum target_, GLenum internalformat_, GLuint buffer_) { OGLES3Dispatch->GLTexBufferOES(OGLES3CurrentContext, target_, internalformat_, buffer_); }
+#define glTexBufferOES OGLES3_glTexBufferOES
+OGLES3_INLINE void OGLES3_glTexBufferRangeOES(GLenum target_, GLenum internalformat_, GLuint buffer_, GLintptr offset_, GLsizeiptr size_) { OGLES3Dispatch->GLTexBufferRangeOES(OGLES3CurrentContext, target_, internalformat_, buffer_, offset_, size_); }
+#define glTexBufferRangeOES OGLES3_glTexBufferRangeOES
+OGLES3_INLINE void OGLES3_glTexStorage3DMultisampleOES(GLenum target_, GLsizei samples_, GLenum internalformat_, GLsizei width_, GLsizei height_, GLsizei depth_, GLboolean fixedsamplelocations_) { OGLES3Dispatch->GLTexStorage3DMultisampleOES(OGLES3CurrentContext, target_, samples_, internalformat_, width_, height_, depth_, fixedsamplelocations_); }
+#define glTexStorage3DMultisampleOES OGLES3_glTexStorage3DMultisampleOES
+OGLES3_INLINE void OGLES3_glMinSampleShadingOES(GLfloat value_) { OGLES3Dispatch->GLMinSampleShadingOES(OGLES3CurrentContext, value_); }
+#define glMinSampleShadingOES OGLES3_glMinSampleShadingOES
+OGLES3_INLINE void OGLES3_glBlendBarrierKHR(void) { OGLES3Dispatch->GLBlendBarrierKHR(OGLES3CurrentContext); }
+#define glBlendBarrierKHR OGLES3_glBlendBarrierKHR
+OGLES3_INLINE void OGLES3_glFramebufferTextureEXT(GLenum target_, GLenum attachment_, GLuint texture_, GLint level_) { OGLES3Dispatch->GLFramebufferTextureEXT(OGLES3CurrentContext, target_, attachment_, texture_, level_); }
+#define glFramebufferTextureEXT OGLES3_glFramebufferTextureEXT
+OGLES3_INLINE void OGLES3_glFramebufferTextureOES(GLenum target_, GLenum attachment_, GLuint texture_, GLint level_) { OGLES3Dispatch->GLFramebufferTextureOES(OGLES3CurrentContext, target_, attachment_, texture_, level_); }
+#define glFramebufferTextureOES OGLES3_glFramebufferTextureOES
 OGLES3_INLINE void OGLES3_glBlendEquationEXT(GLenum mode_) { OGLES3Dispatch->GLBlendEquation(OGLES3CurrentContext, mode_); }
 #define glBlendEquationEXT OGLES3_glBlendEquationEXT
 OGLES3_INLINE void OGLES3_glDrawArraysInstancedANGLE(GLenum mode_, GLint first_, GLsizei count_, GLsizei primcount_) { OGLES3Dispatch->GLDrawArraysInstancedEXT(OGLES3CurrentContext, mode_, first_, count_, primcount_); }

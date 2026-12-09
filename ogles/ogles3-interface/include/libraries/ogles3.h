@@ -18,8 +18,8 @@ extern "C" {
 
 #define OGLES3NAME "ogles3.library"
 
-/* Minimum library version a client opens (OpenLibrary). A client may define
- * a higher one on its compile line when it needs newer entry points. */
+/* The library version OGLES3Open() asks for, built into the import library; a
+ * program that needs a newer one calls OGLES3OpenVersion(). */
 #ifndef OGLES3_VERSION
 #define OGLES3_VERSION 1
 #endif
@@ -77,6 +77,42 @@ extern "C" {
  * the same version. Name and values provisional until release 2.0
  * (docs/GLES3_PLAN.md §3, §10). */
 #define OGLES3_CCT_PISTORM_ES_VERSION       (OGLES3_CCT_PISTORM_MIN + 6)
+/* ULONG (aglCreateContext2, aglSetParams2): what aglSwapBuffers leaves in
+ * the default framebuffer's colour, as EGL_SWAP_BEHAVIOR does for
+ * eglSwapBuffers (EGL's values, so a port can pass its EGL constants):
+ * OGLES3_SWAP_DESTROYED, the colour undefined (the next frame's first GPU
+ * job does not read the old picture back into the GPU: a program that does
+ * not clear each frame saves that read, 8 MB a frame at 1920x1080), or
+ * OGLES3_SWAP_PRESERVED, the picture kept for the next frame (a program that
+ * draws only part of the screen each frame over the last one). Without the
+ * tag, the environment variable OGLES3/SwapPreserve (1 or 0) decides, else
+ * destroyed, but preserved with OGLES3_CCT_BITMAP (the program may draw into
+ * its bitmap between frames). Depth and stencil are always undefined after
+ * a swap. Libraries before release 1.0.2 ignore the tag (and preserve). Any other
+ * value fails aglCreateContext2 with OGLES3_CCE_BAD_TAGS. */
+#define OGLES3_CCT_PISTORM_SWAP_BEHAVIOR    (OGLES3_CCT_PISTORM_MIN + 7)
+#define OGLES3_SWAP_PRESERVED               0x3094 /* EGL_BUFFER_PRESERVED */
+#define OGLES3_SWAP_DESTROYED               0x3095 /* EGL_BUFFER_DESTROYED */
+/* ULONG (aglCreateContext2 only): screen buffers on a screen ogles2 opens
+ * itself (OGLES3_CCT_MODEID), or for a window that is all of its private
+ * screen (SDL2's full screen: a borderless window at 0,0 of the screen's
+ * size, on a screen that is not public; the program must destroy the
+ * context before it closes the screen): 1 (the default) renders into the
+ * screen's own bitmap, as before; 2 or 3 render into a hidden buffer that
+ * ChangeScreenBuffer shows at the display's refresh, so the picture never
+ * tears and the frame rate is at most the refresh rate (OGLES3_CCT_VSYNC
+ * makes no difference then). Measured with VideoCore.card 2.0 (its vertical
+ * blank interrupt; older cards busy-wait each flip) on the Pi 4: both reach
+ * the refresh rate, but with 2 a picture that takes the GPU longer than a
+ * refresh halves it. Each buffer is a screen-sized bitmap (8 MB at
+ * 1920x1080). Without the tag, the environment variable OGLES3/Buffers
+ * (1, 2, 3, or auto: 1, then 3 once one would tear) decides.
+ * Ignored, with a line in the log, in any other window, an application's
+ * bitmap or when the buffers cannot be had (one buffer then: no memory, or
+ * OGLES3_CCT_PISTORM_WIDTH smaller than the mode). Any other
+ * value fails aglCreateContext2 with OGLES3_CCE_BAD_TAGS. Libraries
+ * before release 1.0.3 ignore the tag. */
+#define OGLES3_CCT_PISTORM_BUFFERS          (OGLES3_CCT_PISTORM_MIN + 8)
 
 /* Error codes written to aglCreateContext2's *errcode. */
 #define OGLES3_CCE_OK              0

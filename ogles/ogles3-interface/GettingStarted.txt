@@ -1,8 +1,8 @@
-Getting started with ogles3.library 1.0 (release 1.0-beta1)
-===========================================================
+Getting started with ogles3.library 1.2 (release 1.0.3)
+=====================================================
 
 How to write, build, debug and ship an AmigaOS 3.x program that draws with
-ogles3.library (OpenGL ES 3.1, 3.0 and 2.0 on the Raspberry Pi 4's V3D GPU, through
+ogles3.library (OpenGL ES 3.1+, 3.0 and 2.0 on the Raspberry Pi 4's V3D GPU, through
 PiStorm and Emu68), and how to have an AI assistant help with it.
 
 The reference for every call is ogles3.doc (in this drawer). The examples
@@ -35,7 +35,7 @@ To build: one of
   - vbcc with the AmigaOS 3 target and the NDK headers.
 and this SDK: include/ and lib/.
 
-On Windows: unpack ogles3-1.0-beta1-sdk.zip anywhere (no spaces in the path is
+On Windows: unpack ogles3-1.0.3-sdk.zip anywhere (no spaces in the path is
 safest for make). Build with amiga-gcc in WSL (or a Windows build of it) or
 with vbcc for Windows. In VS Code, give the C/C++ extension the headers
 for IntelliSense, in .vscode/c_cpp_properties.json:
@@ -97,7 +97,7 @@ ogles3.doc lists), 30 and 31 give 3.1. In a 3.1 context shaders may be
 storage buffers, images, atomic counters, indirect draws and program
 pipelines are there, as are ES 3.0's instancing, uniform buffers,
 transform feedback, multisampled framebuffer objects and the rest.
-GL_VERSION reads "OpenGL ES 3.1 ogles3.library 1.0".
+GL_VERSION reads "OpenGL ES 3.1 ogles3.library 1.2".
 
 
 3. Building
@@ -128,7 +128,9 @@ vbcc:
 The program needs a 68020 and an FPU, which Emu68 always provides.
 OGLES3Open() itself refuses a library older than the headers you built
 with (its function table must be at least as large), so a program built
-with this SDK runs on ogles3.library 1.0 or newer.
+with this SDK runs on ogles3.library 1.1 or newer. If it needs what came
+with 1.2 (double and triple buffering), call OGLES3OpenVersion(1, 2)
+instead: an installed 1.1 is then passed over for the one in your libs/.
 
 
 4. Windows, screens and input
@@ -255,6 +257,9 @@ limits most programs: each GL call costs CPU time. So:
   - Ship your shader binaries (section 5): compiling at start costs seconds.
   - Measure with VSYNC off; switch it on for smooth output when the frame
     rate is above the display's.
+  - Full screen without tearing: OGLES3_CCT_PISTORM_BUFFERS, 3. It costs
+    about 1% of the speed below the display's rate, and the rate is at
+    most the display's: measure with 1.
 
 
 7. Shipping your program
@@ -358,7 +363,7 @@ The prompt (copy, then fill in the task at the end):
 ------------------------------------------------------------------------
 I am writing a C program for AmigaOS 3.x (68020 + FPU, running on a PiStorm
 with Emu68 and a Raspberry Pi 4) that draws with ogles3.library: OpenGL ES
-3.1 on the Pi's V3D GPU, with AmigaOS 4's ogles2 API (agl* calls). The attached files
+3.1+ on the Pi's V3D GPU, with AmigaOS 4's ogles2 API (agl* calls). The attached files
 are the reference: GettingStarted.txt (rules and workflow), ogles3.doc
 (every call, tag, extension and deviation), libraries/ogles3.h (tags,
 errors) and cube.c (a complete program). Follow cube.c's structure.

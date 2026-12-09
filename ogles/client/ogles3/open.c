@@ -20,12 +20,17 @@ static BOOL valid_table(const struct OGLES3Dispatch *table) {
            table->structSize >= sizeof(struct OGLES3Dispatch);
 }
 
-static struct Library *open_candidate(const char *name) {
-    struct Library *base = OpenLibrary((STRPTR)name, OGLES3_VERSION);
+static BOOL new_enough(const struct Library *base, ULONG version, ULONG revision) {
+    return base->lib_Version > version ||
+           (base->lib_Version == version && base->lib_Revision >= revision);
+}
+
+static struct Library *open_candidate(const char *name, ULONG version, ULONG revision) {
+    struct Library *base = OpenLibrary((STRPTR)name, version);
     const struct OGLES3Dispatch *table;
     if (!base) return 0;
     table = ogles3_lvo_get_dispatch(base);
-    if (valid_table(table)) {
+    if (new_enough(base, version, revision) && valid_table(table)) {
         OGLES3Dispatch = table;
         return base;
     }
@@ -43,16 +48,19 @@ static struct Library *open_candidate(const char *name) {
 
 /* The installed library (in memory, or LIBS:), else PROGDIR:libs/, else
  * PROGDIR:, the first that is new enough and of this dispatch ABI. */
-BOOL OGLES3Open(void) {
+static BOOL open_minimum(ULONG version, ULONG revision) {
     static const char *const search[] = { OGLES3NAME, "PROGDIR:libs/" OGLES3NAME, "PROGDIR:" OGLES3NAME };
     unsigned i;
-    if (OGLES3Base) return TRUE;
+    if (OGLES3Base) return new_enough(OGLES3Base, version, revision);
     for (i = 0; i < sizeof(search) / sizeof(search[0]); ++i) {
-        OGLES3Base = open_candidate(search[i]);
+        OGLES3Base = open_candidate(search[i], version, revision);
         if (OGLES3Base) return TRUE;
     }
     return FALSE;
 }
+
+BOOL OGLES3Open(void) { return OGLES3OpenVersion(OGLES3_VERSION, 0); }
+BOOL OGLES3OpenVersion(ULONG version, ULONG revision) { return open_minimum(version, revision); }
 
 void OGLES3Close(void) {
     OGLES3Dispatch = 0;

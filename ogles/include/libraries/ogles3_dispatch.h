@@ -21,7 +21,7 @@ struct BitMap;
 #define OGLES3_BACKEND_PISTORM_V3D42 1UL
 #define OGLES3_BACKEND_AMIBERRY_HOST 0x414d4252UL
 #define OGLES3_DISPATCH_ABI_VERSION 1
-#define OGLES3_DISPATCH_ENTRIES 380
+#define OGLES3_DISPATCH_ENTRIES 432
 struct OGLES3Dispatch {
     ULONG abiVersion;
     ULONG structSize;
@@ -407,6 +407,58 @@ struct OGLES3Dispatch {
     void (*GLMultiDrawElementsBaseVertexEXT)(struct OGLES3Context *, GLenum mode, const GLsizei *count, GLenum type, const void *const*indices, GLsizei drawcount, const GLint *basevertex);
     void (*GLPrimitiveBoundingBoxOES)(struct OGLES3Context *, GLfloat minX, GLfloat minY, GLfloat minZ, GLfloat minW, GLfloat maxX, GLfloat maxY, GLfloat maxZ, GLfloat maxW);
     void (*GLPrimitiveBoundingBoxEXT)(struct OGLES3Context *, GLfloat minX, GLfloat minY, GLfloat minZ, GLfloat minW, GLfloat maxX, GLfloat maxY, GLfloat maxZ, GLfloat maxW);
+    void (*GLTexParameterIivEXT)(struct OGLES3Context *, GLenum target, GLenum pname, const GLint *params);
+    void (*GLTexParameterIuivEXT)(struct OGLES3Context *, GLenum target, GLenum pname, const GLuint *params);
+    void (*GLGetTexParameterIivEXT)(struct OGLES3Context *, GLenum target, GLenum pname, GLint *params);
+    void (*GLGetTexParameterIuivEXT)(struct OGLES3Context *, GLenum target, GLenum pname, GLuint *params);
+    void (*GLSamplerParameterIivEXT)(struct OGLES3Context *, GLuint sampler, GLenum pname, const GLint *param);
+    void (*GLSamplerParameterIuivEXT)(struct OGLES3Context *, GLuint sampler, GLenum pname, const GLuint *param);
+    void (*GLGetSamplerParameterIivEXT)(struct OGLES3Context *, GLuint sampler, GLenum pname, GLint *params);
+    void (*GLGetSamplerParameterIuivEXT)(struct OGLES3Context *, GLuint sampler, GLenum pname, GLuint *params);
+    void (*GLTexParameterIivOES)(struct OGLES3Context *, GLenum target, GLenum pname, const GLint *params);
+    void (*GLTexParameterIuivOES)(struct OGLES3Context *, GLenum target, GLenum pname, const GLuint *params);
+    void (*GLGetTexParameterIivOES)(struct OGLES3Context *, GLenum target, GLenum pname, GLint *params);
+    void (*GLGetTexParameterIuivOES)(struct OGLES3Context *, GLenum target, GLenum pname, GLuint *params);
+    void (*GLSamplerParameterIivOES)(struct OGLES3Context *, GLuint sampler, GLenum pname, const GLint *param);
+    void (*GLSamplerParameterIuivOES)(struct OGLES3Context *, GLuint sampler, GLenum pname, const GLuint *param);
+    void (*GLGetSamplerParameterIivOES)(struct OGLES3Context *, GLuint sampler, GLenum pname, GLint *params);
+    void (*GLGetSamplerParameterIuivOES)(struct OGLES3Context *, GLuint sampler, GLenum pname, GLuint *params);
+    void (*GLEnableiEXT)(struct OGLES3Context *, GLenum target, GLuint index);
+    void (*GLDisableiEXT)(struct OGLES3Context *, GLenum target, GLuint index);
+    void (*GLBlendEquationiEXT)(struct OGLES3Context *, GLuint buf, GLenum mode);
+    void (*GLBlendEquationSeparateiEXT)(struct OGLES3Context *, GLuint buf, GLenum modeRGB, GLenum modeAlpha);
+    void (*GLBlendFunciEXT)(struct OGLES3Context *, GLuint buf, GLenum src, GLenum dst);
+    void (*GLBlendFuncSeparateiEXT)(struct OGLES3Context *, GLuint buf, GLenum srcRGB, GLenum dstRGB, GLenum srcAlpha, GLenum dstAlpha);
+    void (*GLColorMaskiEXT)(struct OGLES3Context *, GLuint index, GLboolean r, GLboolean g, GLboolean b, GLboolean a);
+    GLboolean (*GLIsEnablediEXT)(struct OGLES3Context *, GLenum target, GLuint index);
+    void (*GLEnableiOES)(struct OGLES3Context *, GLenum target, GLuint index);
+    void (*GLDisableiOES)(struct OGLES3Context *, GLenum target, GLuint index);
+    void (*GLBlendEquationiOES)(struct OGLES3Context *, GLuint buf, GLenum mode);
+    void (*GLBlendEquationSeparateiOES)(struct OGLES3Context *, GLuint buf, GLenum modeRGB, GLenum modeAlpha);
+    void (*GLBlendFunciOES)(struct OGLES3Context *, GLuint buf, GLenum src, GLenum dst);
+    void (*GLBlendFuncSeparateiOES)(struct OGLES3Context *, GLuint buf, GLenum srcRGB, GLenum dstRGB, GLenum srcAlpha, GLenum dstAlpha);
+    void (*GLColorMaskiOES)(struct OGLES3Context *, GLuint index, GLboolean r, GLboolean g, GLboolean b, GLboolean a);
+    GLboolean (*GLIsEnablediOES)(struct OGLES3Context *, GLenum target, GLuint index);
+    GLenum (*GLGetGraphicsResetStatusEXT)(struct OGLES3Context *);
+    void (*GLReadnPixelsEXT)(struct OGLES3Context *, GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, GLsizei bufSize, void *data);
+    void (*GLGetnUniformfvEXT)(struct OGLES3Context *, GLuint program, GLint location, GLsizei bufSize, GLfloat *params);
+    void (*GLGetnUniformivEXT)(struct OGLES3Context *, GLuint program, GLint location, GLsizei bufSize, GLint *params);
+    GLenum (*GLGetGraphicsResetStatusKHR)(struct OGLES3Context *);
+    void (*GLReadnPixelsKHR)(struct OGLES3Context *, GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, GLsizei bufSize, void *data);
+    void (*GLGetnUniformfvKHR)(struct OGLES3Context *, GLuint program, GLint location, GLsizei bufSize, GLfloat *params);
+    void (*GLGetnUniformivKHR)(struct OGLES3Context *, GLuint program, GLint location, GLsizei bufSize, GLint *params);
+    void (*GLGetnUniformuivKHR)(struct OGLES3Context *, GLuint program, GLint location, GLsizei bufSize, GLuint *params);
+    void (*GLCopyImageSubDataEXT)(struct OGLES3Context *, GLuint srcName, GLenum srcTarget, GLint srcLevel, GLint srcX, GLint srcY, GLint srcZ, GLuint dstName, GLenum dstTarget, GLint dstLevel, GLint dstX, GLint dstY, GLint dstZ, GLsizei srcWidth, GLsizei srcHeight, GLsizei srcDepth);
+    void (*GLCopyImageSubDataOES)(struct OGLES3Context *, GLuint srcName, GLenum srcTarget, GLint srcLevel, GLint srcX, GLint srcY, GLint srcZ, GLuint dstName, GLenum dstTarget, GLint dstLevel, GLint dstX, GLint dstY, GLint dstZ, GLsizei srcWidth, GLsizei srcHeight, GLsizei srcDepth);
+    void (*GLTexBufferEXT)(struct OGLES3Context *, GLenum target, GLenum internalformat, GLuint buffer);
+    void (*GLTexBufferRangeEXT)(struct OGLES3Context *, GLenum target, GLenum internalformat, GLuint buffer, GLintptr offset, GLsizeiptr size);
+    void (*GLTexBufferOES)(struct OGLES3Context *, GLenum target, GLenum internalformat, GLuint buffer);
+    void (*GLTexBufferRangeOES)(struct OGLES3Context *, GLenum target, GLenum internalformat, GLuint buffer, GLintptr offset, GLsizeiptr size);
+    void (*GLTexStorage3DMultisampleOES)(struct OGLES3Context *, GLenum target, GLsizei samples, GLenum internalformat, GLsizei width, GLsizei height, GLsizei depth, GLboolean fixedsamplelocations);
+    void (*GLMinSampleShadingOES)(struct OGLES3Context *, GLfloat value);
+    void (*GLBlendBarrierKHR)(struct OGLES3Context *);
+    void (*GLFramebufferTextureEXT)(struct OGLES3Context *, GLenum target, GLenum attachment, GLuint texture, GLint level);
+    void (*GLFramebufferTextureOES)(struct OGLES3Context *, GLenum target, GLenum attachment, GLuint texture, GLint level);
 };
 #ifdef __cplusplus
 }
