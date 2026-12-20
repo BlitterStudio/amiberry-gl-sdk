@@ -7,10 +7,13 @@ SPDX-License-Identifier: MIT
 Headers and import library sources for AmigaOS 3 (m68k) programs that use
 the 3D libraries of Amiberry's renderer plugin:
 
-- `minigl.library`: MiniGL V30 interface. Programs made for MiniGL V29,
-  V29.1 or V30 run unchanged. The dispatch header adds one entry point,
-  `GLTexParameterf` (slot 215), so programs built with this SDK need
-  `minigl.library` 30.4 or newer.
+- `minigl.library`: MiniGL 31.0 interface, matching PiStormV3D and
+  RadeonGL (ABI 5, 275 slots). Programs built with this SDK need
+  `minigl.library` 31.0 or newer. Slots 1–215 are unchanged. Rebuild
+  programs built with the Amiberry 30.6 or 30.7 SDK that call any of the
+  24 functions moved from slots 216–239 to 252–275. Framebuffer objects,
+  texture border colours, vertex blending and matrix palettes depend on
+  what the renderer supports.
 - `ogles3.library` (OpenGL ES 2.0, 3.0 and 3.1) and `ogles2.library` (OpenGL
   ES 2.0): binary compatible with ladislawv's
   [ogles3](https://github.com/ladislawv/ogles3) and
