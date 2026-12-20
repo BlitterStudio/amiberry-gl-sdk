@@ -14,7 +14,7 @@
 #endif
 #include <mgl/gl.h>
 #include <mgl/context.h>
-/* GLUT, for the 22 GLUT entry points appended for 28.0. USE_MGLAPI is defined
+/* GLUT, for its 22 dispatch entries. USE_MGLAPI is defined
  * above, which suppresses this header's own direct-call glut* macros so the
  * dispatch wrappers below win instead. */
 #include <mgl/glut.h>
@@ -25,8 +25,8 @@
 #endif
 
 /*
- * C LINKAGE. glxsglut is the one C++ client, and without this the dispatch table
- * pointer and MiniGLOpen get C++ mangling and fail to resolve against the
+ * C LINKAGE. Without this, in a C++ client the dispatch table pointer and
+ * MiniGLOpen get C++ mangling and fail to resolve against the
  * C-compiled import lib. Mirrors what <mgl/gl.h> already does. Benign for C
  * clients, which never see it.
  */
@@ -36,28 +36,16 @@ extern "C"
 #endif
 
 /*
- * 3 -> 4 (2026-10-01): the GL tokens in mgl/gl.h carry OpenGL's own values now
- * instead of being auto-numbered, so a client compiled against the old header
- * passes different integers for the same name. structSize cannot catch that --
- * it only guards the other direction, a NEW client refusing an OLD library, and
- * an old client's smaller structSize sails through. Nothing fails to link
- * either; the values are simply wrong at runtime. The ABI version is the only
- * thing that can refuse such a pairing out loud, which is what it is for.
+ * The GL tokens in mgl/gl.h carry OpenGL's own values, so a client compiled
+ * against a header with other token values passes different integers for the
+ * same name. structSize cannot catch that -- it only guards a NEW client
+ * refusing an OLD library -- and nothing fails to link; the values are simply
+ * wrong at runtime. The ABI version is the only thing that can refuse such a
+ * pairing out loud, which is what it is for.
  *
- * 4 -> 5 (2026-10-05): minigl.library 29.0, on the user's word, together with
- * MINIGL_VERSION 28 -> 29. Nothing in the ABI's own shape forced this one --
- * no token value moved and no field changed -- so it is a DECLARED RELEASE
- * BOUNDARY rather than a repair: it refuses every old pairing in both
- * directions at once, which is what makes 29.0 a clean line to ship from.
- *
- * The consequence is the point of it and has to be honoured: minigl_open.c
- * tests this for EQUALITY, so every client must be rebuilt against this header
- * and shipped with the 29.0 library. There are FIVE -- glquakelib, Quake 2's
- * ref_gl_shared.dll, Heretic II's ref_minigl.dll, ioq3's minigllib build and
- * glxsglut -- and minigl.h names the build script for each, because every one
- * of those games ALSO has a static build that is unaffected. An APPENDED
- * dispatch slot still does not move this number; structSize stays the guard
- * for that direction.
+ * minigl_open.c tests this for EQUALITY, so a client built against another
+ * value refuses this library. A slot appended at the end of the table does
+ * not move this number; structSize is the guard for that direction.
  */
 #define MINIGL_DISPATCH_ABI_VERSION 5UL
 #define MINIGL_BACKEND_FLAG_STUB      (1UL << 0)
@@ -200,26 +188,11 @@ typedef struct MGLDispatchTable {
     void (*mglProposeCloseDesktop)(GLboolean closeme);
     void (*GLPolygonOffset)(GLcontext context, GLfloat factor, GLfloat units);
 
-    /* APPENDED 2026-09-08. New entries go at the END, never in the middle:
-     * MiniGLDispatchTable's initialiser is POSITIONAL, so inserting anywhere
-     * else silently shifts every later pointer. Appending keeps all existing
-     * offsets stable, and MiniGLOpen's guard is
+    /* MiniGLOpen's guard is
      *   dispatch->structSize < sizeof(MGLDispatchTable)
-     * i.e. the client compares the LIBRARY's size against its OWN -- so an
-     * existing client built on the shorter struct still accepts this longer
-     * library untouched, while a client rebuilt on this header correctly
-     * refuses an older library. ABI version stays 3; structSize is the real
-     * guard and already behaves correctly. */
-    /* ORDER FIXED 2026-09-11 to match the PUBLISHED V23 ABI (Steffen's
-     * minigl-shared-library branch, commit 0081bda): the seven entries after
-     * GLPolygonOffset are, in this order, ClientActiveTextureARB,
-     * InterleavedArrays, MultiDrawArrays, BlendEquation, BlendFuncSeparate,
-     * IsTexture, mglChooseZBufferDepth. The 2026-09-08 growth of this header
-     * had appended them in a different order and without MultiDrawArrays, so
-     * a client built on that header (glquakelib v185 and earlier) called the
-     * wrong slot from the third appended entry on against a V23 library built
-     * from the published tree. Any client compiled against the old order must
-     * be rebuilt. The prefix up to GLPolygonOffset is unchanged. */
+     * i.e. the client compares the LIBRARY's size against its OWN -- so a
+     * client built on a shorter struct accepts a longer library, while a
+     * client built on this header refuses a shorter one. */
     void (*GLClientActiveTextureARB)(GLcontext context, GLenum unit);
     void (*GLInterleavedArrays)(GLcontext context, GLenum format, GLsizei stride, const GLvoid *pointer);
     void (*GLMultiDrawArrays)(GLcontext context, GLenum mode, const GLint *first, const GLsizei *count, GLsizei primcount);
@@ -227,34 +200,20 @@ typedef struct MGLDispatchTable {
     void (*GLBlendFuncSeparate)(GLcontext context, GLenum srcRGB, GLenum dstRGB, GLenum srcAlpha, GLenum dstAlpha);
     GLboolean (*GLIsTexture)(GLcontext context, GLuint texture);
     void (*mglChooseZBufferDepth)(int bits);
-    /* APPENDED 2026-09-12 (GL 1.1 audit fix 4). glLineWidth had no entry
-     * point at all until today, so shared-library clients had no way to ask
-     * for a line wider than one pixel. At the END for the reason spelled out
-     * above -- this table grows to 137 entries and every existing offset is
-     * untouched, so a customer binary built on the 136-entry struct keeps
-     * working against this library unchanged; only a client rebuilt on THIS
-     * header needs a library at least this new, which is what structSize
-     * already enforces. */
+    /* glLineWidth, so a shared-library client can ask for a line wider than
+     * one pixel. 137th entry. */
     void (*GLLineWidth)(GLcontext context, GLfloat width);
-    /* APPENDED 2026-09-12 (audit fix 7). glTexGenfv is what makes
+    /* glTexGenfv is what makes
      * GL_OBJECT_LINEAR and GL_EYE_LINEAR reachable at all -- they are
      * defined by plane equations, and without this there is no way to
-     * supply one. 138th entry, at the END for the reason above: every
-     * existing offset is untouched. */
+     * supply one. 138th entry. */
     void (*GLTexGenfv)(GLcontext context, GLenum coord, GLenum pname, const GLfloat *params);
-    /* APPENDED 2026-09-12 (audit fix 9), entries 139 and 140. The two
-     * framebuffer-to-texture copies: without these a shared-library client
-     * cannot reach the one capability the audit says a game cannot work
-     * around. Order matches the audit row and the GL spec, defining form
-     * first. At the END, so every existing offset is untouched. */
+    /* Entries 139 and 140, the two framebuffer-to-texture copies. GL spec
+     * order, defining form first. */
     void (*GLCopyTexImage2D)(GLcontext context, GLenum target, GLint level, GLenum internalformat, GLint x, GLint y, GLsizei width, GLsizei height, GLint border);
     void (*GLCopyTexSubImage2D)(GLcontext context, GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint x, GLint y, GLsizei width, GLsizei height);
-    /* APPENDED 2026-09-12 (GL 1.1 audit item 10), entries 141 to 151. The
-     * eleven entry points whose gl* macros had no function behind them: the
-     * static archive has had real ones since that fix, and without these
-     * slots a shared-library client still cannot reach any of them. Order is
-     * gl.h's own prototype order. At the END, so every existing offset is
-     * untouched and a client built on the 140-entry struct keeps working. */
+    /* Entries 141 to 151: eleven GL 1.1 entry points, in gl.h's own
+     * prototype order. */
     GLboolean (*GLAreTexturesResident)(GLcontext context, GLsizei n, const GLuint *textures, GLboolean *residences);
     void (*GLEdgeFlag)(GLcontext context, GLboolean flag);
     void (*GLEdgeFlagPointer)(GLcontext context, GLsizei stride, const GLvoid *pointer);
@@ -267,33 +226,12 @@ typedef struct MGLDispatchTable {
     void (*GLPrioritizeTextures)(GLcontext context, GLsizei n, const GLuint *textures, const GLclampf *priorities);
     void (*GLReadBuffer)(GLcontext context, GLenum mode);
 
-    /* APPENDED 2026-09-20. Every existing offset stays put; a positional
-     * initialiser rebinds silently if anything is inserted above. ABI version
-     * deliberately NOT bumped -- structSize is the real guard, and its direction
-     * is already right (new library + old client passes untouched, old library +
-     * client built on this header is cleanly refused). */
     void * (*MGLCreateContextFromWindow)(struct Window *window);
 
-    /* APPENDED 2026-09-20, after MGLCreateContextFromWindow. Same rule: end of
-     * the struct, all three tables together, ABI version untouched. */
     void * (*MGLCreateContextFromBitMap)(struct BitMap *bitmap);
 
-    /* APPENDED 2026-09-27 for minigl.library 28.0 -- 47 entries, slots 153..199,
-     * taking the table from 153 to 200. Everything before this block is
-     * untouched, which is what keeps existing clients working: MiniGLOpen's
-     * guard is `dispatch->structSize < sizeof(MGLDispatchTable)`, so a client
-     * built on the shorter struct still accepts this longer library, while one
-     * rebuilt on this header correctly refuses an older one. ABI version stays
-     * 3; structSize is the real guard.
-     *
-     * ALL THREE TABLES GROW TOGETHER. A short positional initialiser zero-fills
-     * the trailing slots while sizeof still reports the full struct, so the ABI
-     * check passes and the call NULL-derefs.
-     *
-     * These 47 are what made GL, GLU and GLUT reachable through the library
-     * rather than only through the static archive: fixed-function lighting,
-     * display lists, the GLU quadrics and mipmap builder, and GLUT. Base MiniGL
-     * has none of them, so the classic table answers every one with a stub. */
+    /* Slots 154..200, 47 entries: fixed-function lighting, display lists,
+     * the GLU quadrics and mipmap builder, and GLUT. */
 
     /* core GL -- fixed-function lighting */
     void (*GLLightf)(GLcontext context, GLenum light, GLenum pname, GLfloat param);
@@ -349,29 +287,24 @@ typedef struct MGLDispatchTable {
     void (*GLUTSolidCone)(GLdouble base, GLdouble height, GLint slices, GLint stacks);
     void (*GLUTSolidTorus)(GLdouble innerRadius, GLdouble outerRadius, GLint sides, GLint rings);
     void (*GLUTSolidDodecahedron)(void);
-    /* APPENDED, and it must stay last: this table is a POSITIONAL initialiser,
-     * so a member inserted anywhere above shifts every pointer after it in all
-     * three tables at once. structSize is what lets an older library be
-     * refused; the ABI version does not move for an append. */
     void (*GLNormalPointer)(GLcontext context, GLenum type, GLsizei stride, const GLvoid *pointer);
-    /* Slot 202, appended 2026-10-03. A quadric's GLU_ERROR callback, which is
+    /* Slot 202. A quadric's GLU_ERROR callback, which is
      * the only error channel GLU gives a quadric -- every argument rejection in
      * gluCylinder, gluSphere, gluDisk and the three validating setters reports
      * through it. Takes no GLcontext: a quadric is not context state. */
     void (*GLUQuadricCallback)(GLUquadricObj *q, GLenum which, MGLUfuncptr fn);
-    /* Slot 203, appended 2026-10-04. GL_COLOR_MATERIAL's parameter: which
+    /* Slot 203. GL_COLOR_MATERIAL's parameter: which
      * material component tracks the per-vertex colour. The capability itself
      * goes through glEnable and needs no slot. */
     void (*GLColorMaterial)(GLcontext context, GLenum face, GLenum mode);
-    /* Slot 204, appended 2026-10-04. GL_TEXTURE_ENV_COLOR, the constant
+    /* Slot 204. GL_TEXTURE_ENV_COLOR, the constant
      * GL_BLEND's equation blends toward. The integer GLTexEnvi cannot carry
      * four floats and refuses that pname. */
     void (*GLTexEnvfv)(GLcontext context, GLenum target, GLenum pname, const GLfloat *params);
-    /* Slot 205, appended 2026-10-05. glNormal3fv reaches its own entry point
-     * rather than expanding to GLNormal3f in the header, so the NULL guard the
+    /* Slot 205. glNormal3fv has its own entry point, so the NULL guard the
      * driver carries is reachable from both linkages. */
     void (*GLNormal3fv)(GLcontext context, GLfloat *n);
-    /* Slots 206-214, appended 2026-10-24 (minigl-build): buffer objects,
+    /* Slots 206-214: buffer objects,
      * GL_ARB_vertex_buffer_object / GL 1.5. One slot per entry point; the
      * ARB names are macros onto the same slots. */
     void (*GLGenBuffers)(GLcontext context, GLsizei n, GLuint *buffers);
@@ -383,13 +316,84 @@ typedef struct MGLDispatchTable {
     void (*GLGetBufferParameteriv)(GLcontext context, GLenum target, GLenum pname, GLint *params);
     GLvoid * (*GLMapBuffer)(GLcontext context, GLenum target, GLenum access);
     GLboolean (*GLUnmapBuffer)(GLcontext context, GLenum target);
-    /* Slot 215, appended 2026-12-04 (amiberry-minigl-library). The float
-     * texture parameters: GL_TEXTURE_MIN_LOD, GL_TEXTURE_MAX_LOD and
-     * GL_TEXTURE_MAX_ANISOTROPY_EXT keep their fraction here, which the
-     * integer GLTexParameteri cannot carry. Any other pname behaves as
-     * GLTexParameteri with the value converted to an integer. At the END, so
-     * every existing offset is untouched. */
+    /* Slot 215. */
     void (*GLTexParameterf)(GLcontext context, GLenum target, GLenum pname, GLfloat param);
+    /* Slots 216-232: framebuffer objects, GL_EXT_framebuffer_object, in the
+     * extension's own order. */
+    GLboolean (*GLIsRenderbuffer)(GLcontext context, GLuint renderbuffer);
+    void (*GLBindRenderbuffer)(GLcontext context, GLenum target, GLuint renderbuffer);
+    void (*GLDeleteRenderbuffers)(GLcontext context, GLsizei n, const GLuint *renderbuffers);
+    void (*GLGenRenderbuffers)(GLcontext context, GLsizei n, GLuint *renderbuffers);
+    void (*GLRenderbufferStorage)(GLcontext context, GLenum target, GLenum internalformat, GLsizei width, GLsizei height);
+    void (*GLGetRenderbufferParameteriv)(GLcontext context, GLenum target, GLenum pname, GLint *params);
+    GLboolean (*GLIsFramebuffer)(GLcontext context, GLuint framebuffer);
+    void (*GLBindFramebuffer)(GLcontext context, GLenum target, GLuint framebuffer);
+    void (*GLDeleteFramebuffers)(GLcontext context, GLsizei n, const GLuint *framebuffers);
+    void (*GLGenFramebuffers)(GLcontext context, GLsizei n, GLuint *framebuffers);
+    GLenum (*GLCheckFramebufferStatus)(GLcontext context, GLenum target);
+    void (*GLFramebufferTexture1D)(GLcontext context, GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level);
+    void (*GLFramebufferTexture2D)(GLcontext context, GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level);
+    void (*GLFramebufferTexture3D)(GLcontext context, GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level, GLint zoffset);
+    void (*GLFramebufferRenderbuffer)(GLcontext context, GLenum target, GLenum attachment, GLenum renderbuffertarget, GLuint renderbuffer);
+    void (*GLGetFramebufferAttachmentParameteriv)(GLcontext context, GLenum target, GLenum attachment, GLenum pname, GLint *params);
+    void (*GLGenerateMipmap)(GLcontext context, GLenum target);
+    /* Slots 233-236: the vector texture parameters, whole (slot 215 takes
+     * one value, which cannot carry GL_TEXTURE_BORDER_COLOR), and their
+     * queries. */
+    void (*GLTexParameterfv)(GLcontext context, GLenum target, GLenum pname, const GLfloat *params);
+    void (*GLTexParameteriv)(GLcontext context, GLenum target, GLenum pname, const GLint *params);
+    void (*GLGetTexParameterfv)(GLcontext context, GLenum target, GLenum pname, GLfloat *params);
+    void (*GLGetTexParameteriv)(GLcontext context, GLenum target, GLenum pname, GLint *params);
+    /* Slots 237-251: vertex blending and matrix palettes, GL_ARB_vertex_blend
+     * then GL_ARB_matrix_palette, each in the extension's own order. */
+    void (*GLWeightbvARB)(GLcontext context, GLint size, const GLbyte *weights);
+    void (*GLWeightsvARB)(GLcontext context, GLint size, const GLshort *weights);
+    void (*GLWeightivARB)(GLcontext context, GLint size, const GLint *weights);
+    void (*GLWeightfvARB)(GLcontext context, GLint size, const GLfloat *weights);
+    void (*GLWeightdvARB)(GLcontext context, GLint size, const GLdouble *weights);
+    void (*GLWeightubvARB)(GLcontext context, GLint size, const GLubyte *weights);
+    void (*GLWeightusvARB)(GLcontext context, GLint size, const GLushort *weights);
+    void (*GLWeightuivARB)(GLcontext context, GLint size, const GLuint *weights);
+    void (*GLWeightPointerARB)(GLcontext context, GLint size, GLenum type, GLsizei stride, const GLvoid *pointer);
+    void (*GLVertexBlendARB)(GLcontext context, GLint count);
+    void (*GLCurrentPaletteMatrixARB)(GLcontext context, GLint index);
+    void (*GLMatrixIndexubvARB)(GLcontext context, GLint size, const GLubyte *indices);
+    void (*GLMatrixIndexusvARB)(GLcontext context, GLint size, const GLushort *indices);
+    void (*GLMatrixIndexuivARB)(GLcontext context, GLint size, const GLuint *indices);
+    void (*GLMatrixIndexPointerARB)(GLcontext context, GLint size, GLenum type, GLsizei stride, const GLvoid *pointer);
+    /* Slots 252-262: GL 1.1's stencil and accumulation calls, GL 1.2's
+     * glDrawRangeElements, and
+     * GL_EXT_paletted_texture's glColorSubTable and colour-table queries. */
+    void (*GLStencilFunc)(GLcontext context, GLenum func, GLint ref, GLuint mask);
+    void (*GLStencilOp)(GLcontext context, GLenum fail, GLenum zfail, GLenum zpass);
+    void (*GLStencilMask)(GLcontext context, GLuint mask);
+    void (*GLClearStencil)(GLcontext context, GLint s);
+    void (*GLAccum)(GLcontext context, GLenum op, GLfloat value);
+    void (*GLClearAccum)(GLcontext context, GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha);
+    void (*GLDrawRangeElements)(GLcontext context, GLenum mode, GLuint start, GLuint end, GLsizei count, GLenum type, const GLvoid *indices);
+    void (*GLColorSubTable)(GLcontext context, GLenum target, GLsizei start, GLsizei count, GLenum format, GLenum type, const GLvoid *data);
+    void (*GLGetColorTable)(GLcontext context, GLenum target, GLenum format, GLenum type, GLvoid *table);
+    void (*GLGetColorTableParameteriv)(GLcontext context, GLenum target, GLenum pname, GLint *params);
+    void (*GLGetColorTableParameterfv)(GLcontext context, GLenum target, GLenum pname, GLfloat *params);
+    /* Slots 263-270: GL 1.1's pixel rectangles (every glRasterPos form
+     * through GLRasterPos4f), GL_ARB_texture_compression's two calls (the
+     * S3TC formats), and GL 1.2's 3D textures. */
+    void (*GLRasterPos4f)(GLcontext context, GLfloat x, GLfloat y, GLfloat z, GLfloat w);
+    void (*GLDrawPixels)(GLcontext context, GLsizei width, GLsizei height, GLenum format, GLenum type, const GLvoid *pixels);
+    void (*GLBitmap)(GLcontext context, GLsizei width, GLsizei height, GLfloat xorig, GLfloat yorig, GLfloat xmove, GLfloat ymove, const GLubyte *bitmap);
+    void (*GLPixelZoom)(GLcontext context, GLfloat xfactor, GLfloat yfactor);
+    void (*GLCompressedTexImage2D)(GLcontext context, GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLint border, GLsizei imageSize, const GLvoid *data);
+    void (*GLCompressedTexSubImage2D)(GLcontext context, GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLsizei imageSize, const GLvoid *data);
+    void (*GLTexImage3D)(GLcontext context, GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLsizei depth, GLint border, GLenum format, GLenum type, const GLvoid *pixels);
+    void (*GLTexSubImage3D)(GLcontext context, GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint zoffset, GLsizei width, GLsizei height, GLsizei depth, GLenum format, GLenum type, const GLvoid *pixels);
+    /* Slots 271-272: GL 1.1's user clip planes. */
+    void (*GLClipPlane)(GLcontext context, GLenum plane, const GLdouble *equation);
+    void (*GLGetClipPlane)(GLcontext context, GLenum plane, GLdouble *equation);
+    /* Slot 273: GL 1.1's logic op. */
+    void (*GLLogicOp)(GLcontext context, GLenum opcode);
+    /* Slots 274-275: GL 1.1's polygon stipple. */
+    void (*GLPolygonStipple)(GLcontext context, const GLubyte *mask);
+    void (*GLGetPolygonStipple)(GLcontext context, GLubyte *mask);
 } MGLDispatchTable;
 
 extern const MGLDispatchTable *MiniGLDispatch;
@@ -402,13 +406,9 @@ static __inline__ void MGLD_glActiveTextureARB(GLenum unit)
     MiniGLDispatch->GLActiveTextureARB(MGLD_CTX, unit);
 }
 /*
- * EVERY dispatch name is #undef'd before it is defined. <mgl/gl.h> has already
- * defined 173 of these as function-like macros calling the entry points
- * directly, and redefining a macro with a different body is a diagnostic --
- * one warning per name per translation unit, which buried real warnings under
- * hundreds of lines of noise in every library-client build. The dispatch
- * wrappers are meant to win here; saying so explicitly is the difference
- * between winning quietly and winning loudly.
+ * EVERY dispatch name is #undef'd before it is defined, so a translation unit
+ * that included <mgl/gl.h> without USE_MGLAPI first gets no redefinition
+ * diagnostic: the dispatch wrappers replace that header's direct-call macros.
  */
 #undef glActiveTextureARB
 #define glActiveTextureARB MGLD_glActiveTextureARB
@@ -820,8 +820,8 @@ static __inline__ void MGLD_glNormal3f(GLfloat x, GLfloat y, GLfloat z)
 #undef glNormal3f
 #define glNormal3f MGLD_glNormal3f
 
-/* Its own slot rather than an expansion onto glNormal3f, so a library client
- * reaches the driver's NULL guard. A static inline, so `v` is evaluated once. */
+/* Its own slot, so a library client reaches the driver's NULL guard. A static
+ * inline, so `v` is evaluated once. */
 static __inline__ void MGLD_glNormal3fv(GLfloat *v)
 {
     MiniGLDispatch->GLNormal3fv(MGLD_CTX, v);
@@ -911,6 +911,477 @@ static __inline__ GLboolean MGLD_glUnmapBuffer(GLenum target)
 #undef glUnmapBufferARB
 #define glUnmapBufferARB MGLD_glUnmapBuffer
 
+/* Framebuffer objects (slots 216-232), GL_EXT_framebuffer_object names. */
+static __inline__ GLboolean MGLD_glIsRenderbufferEXT(GLuint renderbuffer)
+{
+    return MiniGLDispatch->GLIsRenderbuffer(MGLD_CTX, renderbuffer);
+}
+#undef glIsRenderbufferEXT
+#define glIsRenderbufferEXT MGLD_glIsRenderbufferEXT
+
+static __inline__ void MGLD_glBindRenderbufferEXT(GLenum target, GLuint renderbuffer)
+{
+    MiniGLDispatch->GLBindRenderbuffer(MGLD_CTX, target, renderbuffer);
+}
+#undef glBindRenderbufferEXT
+#define glBindRenderbufferEXT MGLD_glBindRenderbufferEXT
+
+static __inline__ void MGLD_glDeleteRenderbuffersEXT(GLsizei n, const GLuint *renderbuffers)
+{
+    MiniGLDispatch->GLDeleteRenderbuffers(MGLD_CTX, n, renderbuffers);
+}
+#undef glDeleteRenderbuffersEXT
+#define glDeleteRenderbuffersEXT MGLD_glDeleteRenderbuffersEXT
+
+static __inline__ void MGLD_glGenRenderbuffersEXT(GLsizei n, GLuint *renderbuffers)
+{
+    MiniGLDispatch->GLGenRenderbuffers(MGLD_CTX, n, renderbuffers);
+}
+#undef glGenRenderbuffersEXT
+#define glGenRenderbuffersEXT MGLD_glGenRenderbuffersEXT
+
+static __inline__ void MGLD_glRenderbufferStorageEXT(GLenum target, GLenum internalformat, GLsizei width, GLsizei height)
+{
+    MiniGLDispatch->GLRenderbufferStorage(MGLD_CTX, target, internalformat, width, height);
+}
+#undef glRenderbufferStorageEXT
+#define glRenderbufferStorageEXT MGLD_glRenderbufferStorageEXT
+
+static __inline__ void MGLD_glGetRenderbufferParameterivEXT(GLenum target, GLenum pname, GLint *params)
+{
+    MiniGLDispatch->GLGetRenderbufferParameteriv(MGLD_CTX, target, pname, params);
+}
+#undef glGetRenderbufferParameterivEXT
+#define glGetRenderbufferParameterivEXT MGLD_glGetRenderbufferParameterivEXT
+
+static __inline__ GLboolean MGLD_glIsFramebufferEXT(GLuint framebuffer)
+{
+    return MiniGLDispatch->GLIsFramebuffer(MGLD_CTX, framebuffer);
+}
+#undef glIsFramebufferEXT
+#define glIsFramebufferEXT MGLD_glIsFramebufferEXT
+
+static __inline__ void MGLD_glBindFramebufferEXT(GLenum target, GLuint framebuffer)
+{
+    MiniGLDispatch->GLBindFramebuffer(MGLD_CTX, target, framebuffer);
+}
+#undef glBindFramebufferEXT
+#define glBindFramebufferEXT MGLD_glBindFramebufferEXT
+
+static __inline__ void MGLD_glDeleteFramebuffersEXT(GLsizei n, const GLuint *framebuffers)
+{
+    MiniGLDispatch->GLDeleteFramebuffers(MGLD_CTX, n, framebuffers);
+}
+#undef glDeleteFramebuffersEXT
+#define glDeleteFramebuffersEXT MGLD_glDeleteFramebuffersEXT
+
+static __inline__ void MGLD_glGenFramebuffersEXT(GLsizei n, GLuint *framebuffers)
+{
+    MiniGLDispatch->GLGenFramebuffers(MGLD_CTX, n, framebuffers);
+}
+#undef glGenFramebuffersEXT
+#define glGenFramebuffersEXT MGLD_glGenFramebuffersEXT
+
+static __inline__ GLenum MGLD_glCheckFramebufferStatusEXT(GLenum target)
+{
+    return MiniGLDispatch->GLCheckFramebufferStatus(MGLD_CTX, target);
+}
+#undef glCheckFramebufferStatusEXT
+#define glCheckFramebufferStatusEXT MGLD_glCheckFramebufferStatusEXT
+
+static __inline__ void MGLD_glFramebufferTexture1DEXT(GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level)
+{
+    MiniGLDispatch->GLFramebufferTexture1D(MGLD_CTX, target, attachment, textarget, texture, level);
+}
+#undef glFramebufferTexture1DEXT
+#define glFramebufferTexture1DEXT MGLD_glFramebufferTexture1DEXT
+
+static __inline__ void MGLD_glFramebufferTexture2DEXT(GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level)
+{
+    MiniGLDispatch->GLFramebufferTexture2D(MGLD_CTX, target, attachment, textarget, texture, level);
+}
+#undef glFramebufferTexture2DEXT
+#define glFramebufferTexture2DEXT MGLD_glFramebufferTexture2DEXT
+
+static __inline__ void MGLD_glFramebufferTexture3DEXT(GLenum target, GLenum attachment, GLenum textarget, GLuint texture, GLint level, GLint zoffset)
+{
+    MiniGLDispatch->GLFramebufferTexture3D(MGLD_CTX, target, attachment, textarget, texture, level, zoffset);
+}
+#undef glFramebufferTexture3DEXT
+#define glFramebufferTexture3DEXT MGLD_glFramebufferTexture3DEXT
+
+static __inline__ void MGLD_glFramebufferRenderbufferEXT(GLenum target, GLenum attachment, GLenum renderbuffertarget, GLuint renderbuffer)
+{
+    MiniGLDispatch->GLFramebufferRenderbuffer(MGLD_CTX, target, attachment, renderbuffertarget, renderbuffer);
+}
+#undef glFramebufferRenderbufferEXT
+#define glFramebufferRenderbufferEXT MGLD_glFramebufferRenderbufferEXT
+
+static __inline__ void MGLD_glGetFramebufferAttachmentParameterivEXT(GLenum target, GLenum attachment, GLenum pname, GLint *params)
+{
+    MiniGLDispatch->GLGetFramebufferAttachmentParameteriv(MGLD_CTX, target, attachment, pname, params);
+}
+#undef glGetFramebufferAttachmentParameterivEXT
+#define glGetFramebufferAttachmentParameterivEXT MGLD_glGetFramebufferAttachmentParameterivEXT
+
+static __inline__ void MGLD_glGenerateMipmapEXT(GLenum target)
+{
+    MiniGLDispatch->GLGenerateMipmap(MGLD_CTX, target);
+}
+#undef glGenerateMipmapEXT
+#define glGenerateMipmapEXT MGLD_glGenerateMipmapEXT
+
+static __inline__ void MGLD_glWeightbvARB(GLint size, const GLbyte *weights)
+{
+    MiniGLDispatch->GLWeightbvARB(MGLD_CTX, size, weights);
+}
+#undef glWeightbvARB
+#define glWeightbvARB MGLD_glWeightbvARB
+
+static __inline__ void MGLD_glWeightsvARB(GLint size, const GLshort *weights)
+{
+    MiniGLDispatch->GLWeightsvARB(MGLD_CTX, size, weights);
+}
+#undef glWeightsvARB
+#define glWeightsvARB MGLD_glWeightsvARB
+
+static __inline__ void MGLD_glWeightivARB(GLint size, const GLint *weights)
+{
+    MiniGLDispatch->GLWeightivARB(MGLD_CTX, size, weights);
+}
+#undef glWeightivARB
+#define glWeightivARB MGLD_glWeightivARB
+
+static __inline__ void MGLD_glWeightfvARB(GLint size, const GLfloat *weights)
+{
+    MiniGLDispatch->GLWeightfvARB(MGLD_CTX, size, weights);
+}
+#undef glWeightfvARB
+#define glWeightfvARB MGLD_glWeightfvARB
+
+static __inline__ void MGLD_glWeightdvARB(GLint size, const GLdouble *weights)
+{
+    MiniGLDispatch->GLWeightdvARB(MGLD_CTX, size, weights);
+}
+#undef glWeightdvARB
+#define glWeightdvARB MGLD_glWeightdvARB
+
+static __inline__ void MGLD_glWeightubvARB(GLint size, const GLubyte *weights)
+{
+    MiniGLDispatch->GLWeightubvARB(MGLD_CTX, size, weights);
+}
+#undef glWeightubvARB
+#define glWeightubvARB MGLD_glWeightubvARB
+
+static __inline__ void MGLD_glWeightusvARB(GLint size, const GLushort *weights)
+{
+    MiniGLDispatch->GLWeightusvARB(MGLD_CTX, size, weights);
+}
+#undef glWeightusvARB
+#define glWeightusvARB MGLD_glWeightusvARB
+
+static __inline__ void MGLD_glWeightuivARB(GLint size, const GLuint *weights)
+{
+    MiniGLDispatch->GLWeightuivARB(MGLD_CTX, size, weights);
+}
+#undef glWeightuivARB
+#define glWeightuivARB MGLD_glWeightuivARB
+
+static __inline__ void MGLD_glWeightPointerARB(GLint size, GLenum type, GLsizei stride, const GLvoid *pointer)
+{
+    MiniGLDispatch->GLWeightPointerARB(MGLD_CTX, size, type, stride, pointer);
+}
+#undef glWeightPointerARB
+#define glWeightPointerARB MGLD_glWeightPointerARB
+
+static __inline__ void MGLD_glVertexBlendARB(GLint count)
+{
+    MiniGLDispatch->GLVertexBlendARB(MGLD_CTX, count);
+}
+#undef glVertexBlendARB
+#define glVertexBlendARB MGLD_glVertexBlendARB
+
+static __inline__ void MGLD_glCurrentPaletteMatrixARB(GLint index)
+{
+    MiniGLDispatch->GLCurrentPaletteMatrixARB(MGLD_CTX, index);
+}
+#undef glCurrentPaletteMatrixARB
+#define glCurrentPaletteMatrixARB MGLD_glCurrentPaletteMatrixARB
+
+static __inline__ void MGLD_glMatrixIndexubvARB(GLint size, const GLubyte *indices)
+{
+    MiniGLDispatch->GLMatrixIndexubvARB(MGLD_CTX, size, indices);
+}
+#undef glMatrixIndexubvARB
+#define glMatrixIndexubvARB MGLD_glMatrixIndexubvARB
+
+static __inline__ void MGLD_glMatrixIndexusvARB(GLint size, const GLushort *indices)
+{
+    MiniGLDispatch->GLMatrixIndexusvARB(MGLD_CTX, size, indices);
+}
+#undef glMatrixIndexusvARB
+#define glMatrixIndexusvARB MGLD_glMatrixIndexusvARB
+
+static __inline__ void MGLD_glMatrixIndexuivARB(GLint size, const GLuint *indices)
+{
+    MiniGLDispatch->GLMatrixIndexuivARB(MGLD_CTX, size, indices);
+}
+#undef glMatrixIndexuivARB
+#define glMatrixIndexuivARB MGLD_glMatrixIndexuivARB
+
+static __inline__ void MGLD_glMatrixIndexPointerARB(GLint size, GLenum type, GLsizei stride, const GLvoid *pointer)
+{
+    MiniGLDispatch->GLMatrixIndexPointerARB(MGLD_CTX, size, type, stride, pointer);
+}
+#undef glMatrixIndexPointerARB
+#define glMatrixIndexPointerARB MGLD_glMatrixIndexPointerARB
+
+static __inline__ void MGLD_glStencilFunc(GLenum func, GLint ref, GLuint mask)
+{
+    MiniGLDispatch->GLStencilFunc(MGLD_CTX, func, ref, mask);
+}
+#undef glStencilFunc
+#define glStencilFunc MGLD_glStencilFunc
+
+static __inline__ void MGLD_glStencilOp(GLenum fail, GLenum zfail, GLenum zpass)
+{
+    MiniGLDispatch->GLStencilOp(MGLD_CTX, fail, zfail, zpass);
+}
+#undef glStencilOp
+#define glStencilOp MGLD_glStencilOp
+
+static __inline__ void MGLD_glStencilMask(GLuint mask)
+{
+    MiniGLDispatch->GLStencilMask(MGLD_CTX, mask);
+}
+#undef glStencilMask
+#define glStencilMask MGLD_glStencilMask
+
+static __inline__ void MGLD_glClearStencil(GLint s)
+{
+    MiniGLDispatch->GLClearStencil(MGLD_CTX, s);
+}
+#undef glClearStencil
+#define glClearStencil MGLD_glClearStencil
+
+static __inline__ void MGLD_glAccum(GLenum op, GLfloat value)
+{
+    MiniGLDispatch->GLAccum(MGLD_CTX, op, value);
+}
+#undef glAccum
+#define glAccum MGLD_glAccum
+
+static __inline__ void MGLD_glClearAccum(GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha)
+{
+    MiniGLDispatch->GLClearAccum(MGLD_CTX, red, green, blue, alpha);
+}
+#undef glClearAccum
+#define glClearAccum MGLD_glClearAccum
+
+static __inline__ void MGLD_glDrawRangeElements(GLenum mode, GLuint start, GLuint end, GLsizei count, GLenum type, const GLvoid *indices)
+{
+    MiniGLDispatch->GLDrawRangeElements(MGLD_CTX, mode, start, end, count, type, indices);
+}
+#undef glDrawRangeElements
+#define glDrawRangeElements MGLD_glDrawRangeElements
+#undef glDrawRangeElementsEXT
+#define glDrawRangeElementsEXT MGLD_glDrawRangeElements
+
+static __inline__ void MGLD_glColorSubTable(GLenum target, GLsizei start, GLsizei count, GLenum format, GLenum type, const GLvoid *data)
+{
+    MiniGLDispatch->GLColorSubTable(MGLD_CTX, target, start, count, format, type, data);
+}
+#undef glColorSubTable
+#define glColorSubTable MGLD_glColorSubTable
+#undef glColorSubTableEXT
+#define glColorSubTableEXT MGLD_glColorSubTable
+
+static __inline__ void MGLD_glGetColorTable(GLenum target, GLenum format, GLenum type, GLvoid *table)
+{
+    MiniGLDispatch->GLGetColorTable(MGLD_CTX, target, format, type, table);
+}
+#undef glGetColorTable
+#define glGetColorTable MGLD_glGetColorTable
+#undef glGetColorTableEXT
+#define glGetColorTableEXT MGLD_glGetColorTable
+
+static __inline__ void MGLD_glGetColorTableParameteriv(GLenum target, GLenum pname, GLint *params)
+{
+    MiniGLDispatch->GLGetColorTableParameteriv(MGLD_CTX, target, pname, params);
+}
+#undef glGetColorTableParameteriv
+#define glGetColorTableParameteriv MGLD_glGetColorTableParameteriv
+#undef glGetColorTableParameterivEXT
+#define glGetColorTableParameterivEXT MGLD_glGetColorTableParameteriv
+
+static __inline__ void MGLD_glGetColorTableParameterfv(GLenum target, GLenum pname, GLfloat *params)
+{
+    MiniGLDispatch->GLGetColorTableParameterfv(MGLD_CTX, target, pname, params);
+}
+#undef glGetColorTableParameterfv
+#define glGetColorTableParameterfv MGLD_glGetColorTableParameterfv
+#undef glGetColorTableParameterfvEXT
+#define glGetColorTableParameterfvEXT MGLD_glGetColorTableParameterfv
+
+static __inline__ void MGLD_glRasterPos4f(GLfloat x, GLfloat y, GLfloat z, GLfloat w)
+{
+    MiniGLDispatch->GLRasterPos4f(MGLD_CTX, x, y, z, w);
+}
+/* Every glRasterPos form through slot 263, z 0 and w 1 where the form has
+ * none; the vector forms are functions, so `v` is read once. */
+#undef glRasterPos2i
+#undef glRasterPos2s
+#undef glRasterPos2f
+#undef glRasterPos2d
+#undef glRasterPos3i
+#undef glRasterPos3s
+#undef glRasterPos3f
+#undef glRasterPos3d
+#undef glRasterPos4i
+#undef glRasterPos4s
+#undef glRasterPos4f
+#undef glRasterPos4d
+#define glRasterPos2i(x, y)       MGLD_glRasterPos4f((GLfloat)(x), (GLfloat)(y), 0.0f, 1.0f)
+#define glRasterPos2s(x, y)       MGLD_glRasterPos4f((GLfloat)(x), (GLfloat)(y), 0.0f, 1.0f)
+#define glRasterPos2f(x, y)       MGLD_glRasterPos4f((GLfloat)(x), (GLfloat)(y), 0.0f, 1.0f)
+#define glRasterPos2d(x, y)       MGLD_glRasterPos4f((GLfloat)(x), (GLfloat)(y), 0.0f, 1.0f)
+#define glRasterPos3i(x, y, z)    MGLD_glRasterPos4f((GLfloat)(x), (GLfloat)(y), (GLfloat)(z), 1.0f)
+#define glRasterPos3s(x, y, z)    MGLD_glRasterPos4f((GLfloat)(x), (GLfloat)(y), (GLfloat)(z), 1.0f)
+#define glRasterPos3f(x, y, z)    MGLD_glRasterPos4f((GLfloat)(x), (GLfloat)(y), (GLfloat)(z), 1.0f)
+#define glRasterPos3d(x, y, z)    MGLD_glRasterPos4f((GLfloat)(x), (GLfloat)(y), (GLfloat)(z), 1.0f)
+#define glRasterPos4i(x, y, z, w) MGLD_glRasterPos4f((GLfloat)(x), (GLfloat)(y), (GLfloat)(z), (GLfloat)(w))
+#define glRasterPos4s(x, y, z, w) MGLD_glRasterPos4f((GLfloat)(x), (GLfloat)(y), (GLfloat)(z), (GLfloat)(w))
+#define glRasterPos4f(x, y, z, w) MGLD_glRasterPos4f((GLfloat)(x), (GLfloat)(y), (GLfloat)(z), (GLfloat)(w))
+#define glRasterPos4d(x, y, z, w) MGLD_glRasterPos4f((GLfloat)(x), (GLfloat)(y), (GLfloat)(z), (GLfloat)(w))
+static __inline__ void MGLD_glRasterPos2iv(const GLint *v)    { MGLD_glRasterPos4f((GLfloat)v[0], (GLfloat)v[1], 0.0f, 1.0f); }
+static __inline__ void MGLD_glRasterPos2sv(const GLshort *v)  { MGLD_glRasterPos4f((GLfloat)v[0], (GLfloat)v[1], 0.0f, 1.0f); }
+static __inline__ void MGLD_glRasterPos2fv(const GLfloat *v)  { MGLD_glRasterPos4f(v[0], v[1], 0.0f, 1.0f); }
+static __inline__ void MGLD_glRasterPos2dv(const GLdouble *v) { MGLD_glRasterPos4f((GLfloat)v[0], (GLfloat)v[1], 0.0f, 1.0f); }
+static __inline__ void MGLD_glRasterPos3iv(const GLint *v)    { MGLD_glRasterPos4f((GLfloat)v[0], (GLfloat)v[1], (GLfloat)v[2], 1.0f); }
+static __inline__ void MGLD_glRasterPos3sv(const GLshort *v)  { MGLD_glRasterPos4f((GLfloat)v[0], (GLfloat)v[1], (GLfloat)v[2], 1.0f); }
+static __inline__ void MGLD_glRasterPos3fv(const GLfloat *v)  { MGLD_glRasterPos4f(v[0], v[1], v[2], 1.0f); }
+static __inline__ void MGLD_glRasterPos3dv(const GLdouble *v) { MGLD_glRasterPos4f((GLfloat)v[0], (GLfloat)v[1], (GLfloat)v[2], 1.0f); }
+static __inline__ void MGLD_glRasterPos4iv(const GLint *v)    { MGLD_glRasterPos4f((GLfloat)v[0], (GLfloat)v[1], (GLfloat)v[2], (GLfloat)v[3]); }
+static __inline__ void MGLD_glRasterPos4sv(const GLshort *v)  { MGLD_glRasterPos4f((GLfloat)v[0], (GLfloat)v[1], (GLfloat)v[2], (GLfloat)v[3]); }
+static __inline__ void MGLD_glRasterPos4fv(const GLfloat *v)  { MGLD_glRasterPos4f(v[0], v[1], v[2], v[3]); }
+static __inline__ void MGLD_glRasterPos4dv(const GLdouble *v) { MGLD_glRasterPos4f((GLfloat)v[0], (GLfloat)v[1], (GLfloat)v[2], (GLfloat)v[3]); }
+#undef glRasterPos2iv
+#define glRasterPos2iv MGLD_glRasterPos2iv
+#undef glRasterPos2sv
+#define glRasterPos2sv MGLD_glRasterPos2sv
+#undef glRasterPos2fv
+#define glRasterPos2fv MGLD_glRasterPos2fv
+#undef glRasterPos2dv
+#define glRasterPos2dv MGLD_glRasterPos2dv
+#undef glRasterPos3iv
+#define glRasterPos3iv MGLD_glRasterPos3iv
+#undef glRasterPos3sv
+#define glRasterPos3sv MGLD_glRasterPos3sv
+#undef glRasterPos3fv
+#define glRasterPos3fv MGLD_glRasterPos3fv
+#undef glRasterPos3dv
+#define glRasterPos3dv MGLD_glRasterPos3dv
+#undef glRasterPos4iv
+#define glRasterPos4iv MGLD_glRasterPos4iv
+#undef glRasterPos4sv
+#define glRasterPos4sv MGLD_glRasterPos4sv
+#undef glRasterPos4fv
+#define glRasterPos4fv MGLD_glRasterPos4fv
+#undef glRasterPos4dv
+#define glRasterPos4dv MGLD_glRasterPos4dv
+
+static __inline__ void MGLD_glDrawPixels(GLsizei width, GLsizei height, GLenum format, GLenum type, const GLvoid *pixels)
+{
+    MiniGLDispatch->GLDrawPixels(MGLD_CTX, width, height, format, type, pixels);
+}
+#undef glDrawPixels
+#define glDrawPixels MGLD_glDrawPixels
+
+static __inline__ void MGLD_glBitmap(GLsizei width, GLsizei height, GLfloat xorig, GLfloat yorig, GLfloat xmove, GLfloat ymove, const GLubyte *bitmap)
+{
+    MiniGLDispatch->GLBitmap(MGLD_CTX, width, height, xorig, yorig, xmove, ymove, bitmap);
+}
+#undef glBitmap
+#define glBitmap MGLD_glBitmap
+
+static __inline__ void MGLD_glPixelZoom(GLfloat xfactor, GLfloat yfactor)
+{
+    MiniGLDispatch->GLPixelZoom(MGLD_CTX, xfactor, yfactor);
+}
+#undef glPixelZoom
+#define glPixelZoom MGLD_glPixelZoom
+
+static __inline__ void MGLD_glCompressedTexImage2D(GLenum target, GLint level, GLenum internalformat, GLsizei width, GLsizei height, GLint border, GLsizei imageSize, const GLvoid *data)
+{
+    MiniGLDispatch->GLCompressedTexImage2D(MGLD_CTX, target, level, internalformat, width, height, border, imageSize, data);
+}
+#undef glCompressedTexImage2D
+#define glCompressedTexImage2D MGLD_glCompressedTexImage2D
+#undef glCompressedTexImage2DARB
+#define glCompressedTexImage2DARB MGLD_glCompressedTexImage2D
+
+static __inline__ void MGLD_glCompressedTexSubImage2D(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width, GLsizei height, GLenum format, GLsizei imageSize, const GLvoid *data)
+{
+    MiniGLDispatch->GLCompressedTexSubImage2D(MGLD_CTX, target, level, xoffset, yoffset, width, height, format, imageSize, data);
+}
+#undef glCompressedTexSubImage2D
+#define glCompressedTexSubImage2D MGLD_glCompressedTexSubImage2D
+#undef glCompressedTexSubImage2DARB
+#define glCompressedTexSubImage2DARB MGLD_glCompressedTexSubImage2D
+
+static __inline__ void MGLD_glTexImage3D(GLenum target, GLint level, GLint internalformat, GLsizei width, GLsizei height, GLsizei depth, GLint border, GLenum format, GLenum type, const GLvoid *pixels)
+{
+    MiniGLDispatch->GLTexImage3D(MGLD_CTX, target, level, internalformat, width, height, depth, border, format, type, pixels);
+}
+#undef glTexImage3D
+#define glTexImage3D MGLD_glTexImage3D
+#undef glTexImage3DEXT
+#define glTexImage3DEXT MGLD_glTexImage3D
+
+static __inline__ void MGLD_glTexSubImage3D(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint zoffset, GLsizei width, GLsizei height, GLsizei depth, GLenum format, GLenum type, const GLvoid *pixels)
+{
+    MiniGLDispatch->GLTexSubImage3D(MGLD_CTX, target, level, xoffset, yoffset, zoffset, width, height, depth, format, type, pixels);
+}
+#undef glTexSubImage3D
+#define glTexSubImage3D MGLD_glTexSubImage3D
+#undef glTexSubImage3DEXT
+#define glTexSubImage3DEXT MGLD_glTexSubImage3D
+
+static __inline__ void MGLD_glClipPlane(GLenum plane, const GLdouble *equation)
+{
+    MiniGLDispatch->GLClipPlane(MGLD_CTX, plane, equation);
+}
+#undef glClipPlane
+#define glClipPlane MGLD_glClipPlane
+
+static __inline__ void MGLD_glGetClipPlane(GLenum plane, GLdouble *equation)
+{
+    MiniGLDispatch->GLGetClipPlane(MGLD_CTX, plane, equation);
+}
+#undef glGetClipPlane
+#define glGetClipPlane MGLD_glGetClipPlane
+
+static __inline__ void MGLD_glLogicOp(GLenum opcode)
+{
+    MiniGLDispatch->GLLogicOp(MGLD_CTX, opcode);
+}
+#undef glLogicOp
+#define glLogicOp MGLD_glLogicOp
+
+static __inline__ void MGLD_glPolygonStipple(const GLubyte *mask)
+{
+    MiniGLDispatch->GLPolygonStipple(MGLD_CTX, mask);
+}
+#undef glPolygonStipple
+#define glPolygonStipple MGLD_glPolygonStipple
+
+static __inline__ void MGLD_glGetPolygonStipple(GLubyte *mask)
+{
+    MiniGLDispatch->GLGetPolygonStipple(MGLD_CTX, mask);
+}
+#undef glGetPolygonStipple
+#define glGetPolygonStipple MGLD_glGetPolygonStipple
+
 
 static __inline__ void MGLD_glOrtho(GLdouble left, GLdouble right, GLdouble bottom, GLdouble top, GLdouble zNear, GLdouble zFar)
 {
@@ -925,6 +1396,8 @@ static __inline__ void MGLD_glPixelStorei(GLenum pname, GLint param)
 }
 #undef glPixelStorei
 #define glPixelStorei MGLD_glPixelStorei
+#undef glPixelStoref
+#define glPixelStoref(pname, param) MGLD_glPixelStorei((pname), (GLint)(param))
 
 static __inline__ void MGLD_glPointSize(GLfloat s)
 {
@@ -933,8 +1406,6 @@ static __inline__ void MGLD_glPointSize(GLfloat s)
 #undef glPointSize
 #define glPointSize MGLD_glPointSize
 
-/* Beside its sibling for discoverability. Only the STRUCT above is
- * order-sensitive; these wrappers are ordinary inlines. */
 static __inline__ void MGLD_glLineWidth(GLfloat w)
 {
     MiniGLDispatch->GLLineWidth(MGLD_CTX, w);
@@ -1104,10 +1575,7 @@ static __inline__ void MGLD_glTexEnvf(GLenum target, GLenum pname, GLfloat param
 #define glTexEnvf MGLD_glTexEnvf
 
 /* glTexEnvfv is NOT here: it has a real dispatch slot further down, which
- * forwards all four floats. The version that used to sit here passed only
- * (GLint)*param to GLTexEnvi, so GL_TEXTURE_ENV_COLOR could not be expressed
- * at all -- and leaving both in place is two conflicting definitions of one
- * static inline, which is a hard error for every library client. */
+ * forwards all four floats; see its wrapper there. */
 
 static __inline__ void MGLD_glTexEnvi(GLenum target, GLenum pname, GLint param)
 {
@@ -1144,14 +1612,33 @@ static __inline__ void MGLD_glTexParameterf(GLenum target, GLenum pname, GLfloat
 #undef glTexParameterf
 #define glTexParameterf MGLD_glTexParameterf
 
-/* One value: GL_TEXTURE_BORDER_COLOR, the only four-value texture parameter,
- * is not supported, and the library reports it as GL_INVALID_ENUM. */
 static __inline__ void MGLD_glTexParameterfv(GLenum target, GLenum pname, const GLfloat *params)
 {
-    MiniGLDispatch->GLTexParameterf(MGLD_CTX, target, pname, *params);
+    MiniGLDispatch->GLTexParameterfv(MGLD_CTX, target, pname, params);
 }
 #undef glTexParameterfv
 #define glTexParameterfv MGLD_glTexParameterfv
+
+static __inline__ void MGLD_glTexParameteriv(GLenum target, GLenum pname, const GLint *params)
+{
+    MiniGLDispatch->GLTexParameteriv(MGLD_CTX, target, pname, params);
+}
+#undef glTexParameteriv
+#define glTexParameteriv MGLD_glTexParameteriv
+
+static __inline__ void MGLD_glGetTexParameterfv(GLenum target, GLenum pname, GLfloat *params)
+{
+    MiniGLDispatch->GLGetTexParameterfv(MGLD_CTX, target, pname, params);
+}
+#undef glGetTexParameterfv
+#define glGetTexParameterfv MGLD_glGetTexParameterfv
+
+static __inline__ void MGLD_glGetTexParameteriv(GLenum target, GLenum pname, GLint *params)
+{
+    MiniGLDispatch->GLGetTexParameteriv(MGLD_CTX, target, pname, params);
+}
+#undef glGetTexParameteriv
+#define glGetTexParameteriv MGLD_glGetTexParameteriv
 
 static __inline__ void MGLD_glTexParameteri(GLenum target, GLenum pname, GLint param)
 {
@@ -1336,9 +1823,7 @@ static __inline__ void * MGLD_mglCreateContextFromID(GLint id, GLint *w, GLint *
 #define mglCreateContextFromID MGLD_mglCreateContextFromID
 
 /* Render into a window the host already opened. Sets the client's current
- * context on success, exactly like the two above -- without this the caller
- * would get a valid context back and every subsequent gl* call would still go
- * to whatever was current before. (2026-09-20) */
+ * context on success, exactly like the two above. */
 static __inline__ void * MGLD_mglCreateContextFromWindow(struct Window *window)
 {
     GLcontext context = (GLcontext)MiniGLDispatch->MGLCreateContextFromWindow(window);
@@ -1349,7 +1834,7 @@ static __inline__ void * MGLD_mglCreateContextFromWindow(struct Window *window)
 #define mglCreateContextFromWindow MGLD_mglCreateContextFromWindow
 
 /* Render into a bitmap the host owns and presents itself. Sets the client's
- * current context, like every other creator here. (2026-09-20) */
+ * current context, like every other creator here. */
 static __inline__ void * MGLD_mglCreateContextFromBitMap(struct BitMap *bitmap)
 {
     GLcontext context = (GLcontext)MiniGLDispatch->MGLCreateContextFromBitMap(bitmap);
@@ -1468,9 +1953,7 @@ static __inline__ void MGLD_mglPrintMatrixStack(GLenum mode)
 #undef mglPrintMatrixStack
 #define mglPrintMatrixStack MGLD_mglPrintMatrixStack
 
-/* Returns GL_FALSE when the reopen failed and the display is now closed. The
- * table holds a POINTER, so widening the return moved no field and structSize
- * is unchanged; a caller built against the old void declaration ignores d0. */
+/* Returns GL_FALSE when the reopen failed and the display is closed. */
 static __inline__ GLboolean MGLD_mglResizeContext(GLsizei width, GLsizei height)
 {
     return MiniGLDispatch->MGLResizeContext(MGLD_CTX, width, height);
@@ -1604,7 +2087,7 @@ static __inline__ void * MGLD_mglGetInputWindowHandle(void)
 #undef mglGetInputWindowHandle
 #define mglGetInputWindowHandle MGLD_mglGetInputWindowHandle
 
-/* --- APPENDED 2026-09-08, matching the four new table entries --- */
+/* --- matching the table entries after GLPolygonOffset --- */
 
 static __inline__ void MGLD_glClientActiveTextureARB(GLenum unit)
 {
@@ -1655,7 +2138,7 @@ static __inline__ void MGLD_glBlendFuncSeparate(GLenum srcRGB, GLenum dstRGB, GL
 #undef glBlendFuncSeparate
 #define glBlendFuncSeparate MGLD_glBlendFuncSeparate
 
-/* --- APPENDED 2026-09-12 (audit item 10), matching table entries 141 to 151 --- */
+/* --- matching table entries 141 to 151 --- */
 
 static __inline__ GLboolean MGLD_glAreTexturesResident(GLsizei n, const GLuint *textures, GLboolean *residences)
 {
@@ -1735,11 +2218,11 @@ static __inline__ void MGLD_glReadBuffer(GLenum mode)
 #define glReadBuffer MGLD_glReadBuffer
 
 
-/* Client wrappers for the 47 entries appended for 28.0. Same shape as every
+/* Client wrappers for slots 154..200. Same shape as every
  * wrapper above: the context-taking ones inject MGLD_CTX, and the void ones that
  * DRAW are guarded on a current context the way gluPerspective is. The GLUT
- * lifecycle calls are deliberately NOT guarded -- glutInit runs before a context
- * exists, being what creates one. */
+ * lifecycle calls are NOT guarded -- glutInit runs before a context exists,
+ * and glutCreateWindow or glutEnterGameMode creates one. */
 
 static __inline__ void MGLD_glLightf(GLenum light, GLenum pname, GLfloat param)
 {
@@ -1755,6 +2238,13 @@ static __inline__ void MGLD_glLightfv(GLenum light, GLenum pname, const GLfloat 
 #undef glLightfv
 #define glLightfv MGLD_glLightfv
 
+static __inline__ void MGLD_glLighti(GLenum light, GLenum pname, GLint param)
+{
+    MiniGLDispatch->GLLightf(MGLD_CTX, light, pname, (GLfloat)param);
+}
+#undef glLighti
+#define glLighti MGLD_glLighti
+
 static __inline__ void MGLD_glMaterialf(GLenum face, GLenum pname, GLfloat param)
 {
     MiniGLDispatch->GLMaterialf(MGLD_CTX, face, pname, param);
@@ -1769,6 +2259,13 @@ static __inline__ void MGLD_glMaterialfv(GLenum face, GLenum pname, const GLfloa
 #undef glMaterialfv
 #define glMaterialfv MGLD_glMaterialfv
 
+static __inline__ void MGLD_glMateriali(GLenum face, GLenum pname, GLint param)
+{
+    MiniGLDispatch->GLMaterialf(MGLD_CTX, face, pname, (GLfloat)param);
+}
+#undef glMateriali
+#define glMateriali MGLD_glMateriali
+
 static __inline__ void MGLD_glLightModelf(GLenum pname, GLfloat param)
 {
     MiniGLDispatch->GLLightModelf(MGLD_CTX, pname, param);
@@ -1782,6 +2279,13 @@ static __inline__ void MGLD_glLightModelfv(GLenum pname, const GLfloat *params)
 }
 #undef glLightModelfv
 #define glLightModelfv MGLD_glLightModelfv
+
+static __inline__ void MGLD_glLightModeli(GLenum pname, GLint param)
+{
+    MiniGLDispatch->GLLightModelf(MGLD_CTX, pname, (GLfloat)param);
+}
+#undef glLightModeli
+#define glLightModeli MGLD_glLightModeli
 
 static __inline__ void MGLD_glGetLightfv(GLenum light, GLenum pname, GLfloat *params)
 {
@@ -1924,16 +2428,15 @@ static __inline__ void MGLD_gluDisk(GLUquadricObj *q, GLdouble inner, GLdouble o
  * whoever's CRT it belongs to. In the static-archive build that is the
  * application's, so the driver's own atexit(mglglut_Cleanup) inside GLUTInit
  * works. In a LIBRARY build it is not: minigl.library is linked -nostdlib and
- * has no CRT, so a handler registered inside it is registered with nothing that
- * will ever run, and the screen stays open when the application exits. That
- * costs a reboot.
+ * has no CRT, so a handler registered inside it runs only on the library's own
+ * exit(), never on the application's, and the screen would stay open when the
+ * application exits.
  *
- * Registering HERE fixes it, because this wrapper is compiled into the
- * application, where atexit is the real one.
+ * Registering HERE releases the screen, because this wrapper is compiled into
+ * the application, where atexit is the application's own.
  *
  * The handler releases the DISPLAY and nothing more, using only entry points
- * that already exist -- deliberately, so that no non-GLUT function has to be
- * added to the ABI for it. MGLTerm and the timer device close are skipped: they
+ * in the dispatch table. MGLTerm and the timer device close are skipped: they
  * are not in the dispatch table, and the library owns its own teardown. The gap
  * that leaves is one timer.device open count at process exit, against a screen
  * that would otherwise never be released.
@@ -1948,82 +2451,122 @@ static __inline__ void MGLD_gluDisk(GLUquadricObj *q, GLdouble inner, GLdouble o
  * double-precision spelling of glTexCoord2f, and <mgl/gl.h> provides it as a
  * macro onto that. But that macro lives inside the driver header's
  * #ifndef USE_MGLAPI block, which this header defines USE_MGLAPI to suppress, so
- * without an equivalent here a LIBRARY client simply loses the name. glxsglut's
- * scene08 uses it, and the failure is a compile error rather than anything subtle.
- *
- * Any other gl* name that exists only as a macro in the driver header, rather
- * than as an entry point, needs the same treatment.
+ * without an equivalent here a LIBRARY client simply loses the name.
  */
+#undef glTexCoord2d
 #define glTexCoord2d(s, t) MGLD_glTexCoord2f((GLfloat)(s), (GLfloat)(t))
 
 /*
  * THE REMAINING GL 1.1 SPELLINGS of glTexCoord and glVertex. GL names every
- * combination of 1-4 components and d/f/i/s, each with a vector form; this
- * header carried five and seven of them, so a program written against standard
- * GL headers failed to compile rather than failing at run time.
+ * combination of 1-4 components and d/f/i/s, each with a vector form, and a
+ * program written against standard GL headers needs them all to compile.
  *
- * Pure aliases onto entry points that already exist, which is why they need no
- * dispatch slot: 1-component texcoords default t to 0, 3-component ones pass r
- * and the driver drops it, 2-component vertices go to the 2f entry point and
- * 3-component ones default w to 1. Vector forms expand elementwise, there being
- * no GL*4dv entry point to call.
- *
- * Generated rather than typed, and every one of them is called once by
- * D:\tmp\alias_probe\probe_spellings.c on both linkages -- 44 macros here and
- * 44 more in <libraries/minigl_dispatch.h> cannot be checked by eye.
+ * Pure aliases onto calls that already exist, which is why they need no
+ * dispatch slot: 1-component texcoords default t to 0, 3-component ones default
+ * q to 1, 2-component vertices go to glVertex2f and 3-component ones
+ * default w to 1. Vector forms expand elementwise, there being no GL*4dv entry
+ * point to call.
  */
+#undef glTexCoord1d
 #define glTexCoord1d(s) MGLD_glTexCoord2f((GLfloat)(s), 0.f)
+#undef glTexCoord1dv
 #define glTexCoord1dv(v) MGLD_glTexCoord2f((GLfloat)(v)[0], 0.f)
+#undef glTexCoord1f
 #define glTexCoord1f(s) MGLD_glTexCoord2f((GLfloat)(s), 0.f)
+#undef glTexCoord1fv
 #define glTexCoord1fv(v) MGLD_glTexCoord2f((GLfloat)(v)[0], 0.f)
+#undef glTexCoord1i
 #define glTexCoord1i(s) MGLD_glTexCoord2f((GLfloat)(s), 0.f)
+#undef glTexCoord1iv
 #define glTexCoord1iv(v) MGLD_glTexCoord2f((GLfloat)(v)[0], 0.f)
+#undef glTexCoord1s
 #define glTexCoord1s(s) MGLD_glTexCoord2f((GLfloat)(s), 0.f)
+#undef glTexCoord1sv
 #define glTexCoord1sv(v) MGLD_glTexCoord2f((GLfloat)(v)[0], 0.f)
+#undef glTexCoord2dv
 #define glTexCoord2dv(v) MGLD_glTexCoord2f((GLfloat)(v)[0], (GLfloat)(v)[1])
+#undef glTexCoord2i
 #define glTexCoord2i(s, t) MGLD_glTexCoord2f((GLfloat)(s), (GLfloat)(t))
+#undef glTexCoord2iv
 #define glTexCoord2iv(v) MGLD_glTexCoord2f((GLfloat)(v)[0], (GLfloat)(v)[1])
+#undef glTexCoord2s
 #define glTexCoord2s(s, t) MGLD_glTexCoord2f((GLfloat)(s), (GLfloat)(t))
+#undef glTexCoord2sv
 #define glTexCoord2sv(v) MGLD_glTexCoord2f((GLfloat)(v)[0], (GLfloat)(v)[1])
+#undef glTexCoord3d
 #define glTexCoord3d(s, t, r) MGLD_glTexCoord4f((GLfloat)(s), (GLfloat)(t), (GLfloat)(r), 1.f)
+#undef glTexCoord3dv
 #define glTexCoord3dv(v) MGLD_glTexCoord4f((GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], 1.f)
+#undef glTexCoord3f
 #define glTexCoord3f(s, t, r) MGLD_glTexCoord4f((GLfloat)(s), (GLfloat)(t), (GLfloat)(r), 1.f)
+#undef glTexCoord3fv
 #define glTexCoord3fv(v) MGLD_glTexCoord4f((GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], 1.f)
+#undef glTexCoord3i
 #define glTexCoord3i(s, t, r) MGLD_glTexCoord4f((GLfloat)(s), (GLfloat)(t), (GLfloat)(r), 1.f)
+#undef glTexCoord3iv
 #define glTexCoord3iv(v) MGLD_glTexCoord4f((GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], 1.f)
+#undef glTexCoord3s
 #define glTexCoord3s(s, t, r) MGLD_glTexCoord4f((GLfloat)(s), (GLfloat)(t), (GLfloat)(r), 1.f)
+#undef glTexCoord3sv
 #define glTexCoord3sv(v) MGLD_glTexCoord4f((GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], 1.f)
+#undef glTexCoord4d
 #define glTexCoord4d(s, t, r, q) MGLD_glTexCoord4f((GLfloat)(s), (GLfloat)(t), (GLfloat)(r), (GLfloat)(q))
+#undef glTexCoord4dv
 #define glTexCoord4dv(v) MGLD_glTexCoord4f((GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], (GLfloat)(v)[3])
+#undef glTexCoord4i
 #define glTexCoord4i(s, t, r, q) MGLD_glTexCoord4f((GLfloat)(s), (GLfloat)(t), (GLfloat)(r), (GLfloat)(q))
+#undef glTexCoord4iv
 #define glTexCoord4iv(v) MGLD_glTexCoord4f((GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], (GLfloat)(v)[3])
+#undef glTexCoord4s
 #define glTexCoord4s(s, t, r, q) MGLD_glTexCoord4f((GLfloat)(s), (GLfloat)(t), (GLfloat)(r), (GLfloat)(q))
+#undef glTexCoord4sv
 #define glTexCoord4sv(v) MGLD_glTexCoord4f((GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], (GLfloat)(v)[3])
 
+#undef glVertex2d
 #define glVertex2d(x, y) MGLD_glVertex2f((GLfloat)(x), (GLfloat)(y))
+#undef glVertex2dv
 #define glVertex2dv(v) MGLD_glVertex2f((GLfloat)(v)[0], (GLfloat)(v)[1])
+#undef glVertex2i
+#define glVertex2i(x, y) MGLD_glVertex2f((GLfloat)(x), (GLfloat)(y))
+#undef glVertex2iv
 #define glVertex2iv(v) MGLD_glVertex2f((GLfloat)(v)[0], (GLfloat)(v)[1])
+#undef glVertex2s
 #define glVertex2s(x, y) MGLD_glVertex2f((GLfloat)(x), (GLfloat)(y))
+#undef glVertex2sv
 #define glVertex2sv(v) MGLD_glVertex2f((GLfloat)(v)[0], (GLfloat)(v)[1])
+#undef glVertex3d
 #define glVertex3d(x, y, z) MGLD_glVertex4f((GLfloat)(x), (GLfloat)(y), (GLfloat)(z), 1.f)
+#undef glVertex3dv
 #define glVertex3dv(v) MGLD_glVertex4f((GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], 1.f)
+#undef glVertex3i
 #define glVertex3i(x, y, z) MGLD_glVertex4f((GLfloat)(x), (GLfloat)(y), (GLfloat)(z), 1.f)
+#undef glVertex3iv
 #define glVertex3iv(v) MGLD_glVertex4f((GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], 1.f)
+#undef glVertex3s
 #define glVertex3s(x, y, z) MGLD_glVertex4f((GLfloat)(x), (GLfloat)(y), (GLfloat)(z), 1.f)
+#undef glVertex3sv
 #define glVertex3sv(v) MGLD_glVertex4f((GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], 1.f)
+#undef glVertex4d
 #define glVertex4d(x, y, z, w) MGLD_glVertex4f((GLfloat)(x), (GLfloat)(y), (GLfloat)(z), (GLfloat)(w))
+#undef glVertex4dv
 #define glVertex4dv(v) MGLD_glVertex4f((GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], (GLfloat)(v)[3])
+#undef glVertex4i
 #define glVertex4i(x, y, z, w) MGLD_glVertex4f((GLfloat)(x), (GLfloat)(y), (GLfloat)(z), (GLfloat)(w))
+#undef glVertex4iv
 #define glVertex4iv(v) MGLD_glVertex4f((GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], (GLfloat)(v)[3])
+#undef glVertex4s
 #define glVertex4s(x, y, z, w) MGLD_glVertex4f((GLfloat)(x), (GLfloat)(y), (GLfloat)(z), (GLfloat)(w))
+#undef glVertex4sv
 #define glVertex4sv(v) MGLD_glVertex4f((GLfloat)(v)[0], (GLfloat)(v)[1], (GLfloat)(v)[2], (GLfloat)(v)[3])
 
 /* The EXT spellings of the compiled-vertex-array lock. Same wrappers. */
+#undef glLockArraysEXT
 #define glLockArraysEXT(f, c) MGLD_glLockArrays(f, c)
+#undef glUnlockArraysEXT
 #define glUnlockArraysEXT()   MGLD_glUnlockArrays()
 
 /*
- * Three more of exactly that kind, added with the unsuffixed multitexture
+ * Two more of exactly that kind, beside the unsuffixed multitexture
  * tokens GL_TEXTURE0..3. The tokens themselves come from <mgl/gl.h> and are
  * not suppressed -- only its gl* macro block is -- so they need nothing here.
  *
@@ -2031,7 +2574,9 @@ static __inline__ void MGLD_gluDisk(GLUquadricObj *q, GLdouble inner, GLdouble o
  * core in GL 1.3; the driver has one entry point per pair, so these are
  * aliases and not new slots.
  */
+#undef glActiveTexture
 #define glActiveTexture(unit)       MGLD_glActiveTextureARB(unit)
+#undef glClientActiveTexture
 #define glClientActiveTexture(unit) MGLD_glClientActiveTextureARB(unit)
 
 /* Declared rather than pulled from <stdlib.h>: this header is included by every
@@ -2045,8 +2590,6 @@ static void MGLD_glut_release_display(void)
     if (MiniGLDispatch && MiniGLDispatch->currentContext && MGLD_CTX)
     {
         MiniGLDispatch->MGLDeleteContext(MGLD_CTX);
-        /* MGLDeleteContext takes the context as a parameter and never touches
-         * the global, and every gl* macro below dereferences that global. */
         MGLD_CTX = 0;
     }
 }
@@ -2094,10 +2637,9 @@ static __inline__ void MGLD_glutMainLoop(void)
 #undef glutMainLoop
 #define glutMainLoop MGLD_glutMainLoop
 
-/* freeglut's name for leaving the main loop, which GLUT 3.7 had no way to do.
- * GLUTMainLoop ends when the context's Running flag clears and MGLExit clears
- * it, so this is the existing mechanism under the name a freeglut program
- * expects -- no dispatch slot of its own. MGLD_mglExit is defined above. */
+/* glutLeaveMainLoop: GLUTMainLoop ends when the context's Running flag clears
+ * and MGLExit clears it, so this is MGLD_mglExit (defined above), with no
+ * dispatch slot of its own. */
 #undef glutLeaveMainLoop
 #define glutLeaveMainLoop() MGLD_mglExit()
 
